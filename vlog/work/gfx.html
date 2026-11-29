@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:H;font-weight:900;src:url(../assets/fonts/heebo-hebrew-900-normal.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:H;font-weight:900;src:url(../assets/fonts/heebo-latin-900-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:H;font-weight:800;src:url(../assets/fonts/heebo-hebrew-800-normal.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:H;font-weight:800;src:url(../assets/fonts/heebo-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--y:#FFD23F;--p:#FF3B7A;--n:#0B1B2B;--w:#fff}
+html,body{margin:0;width:1920px;height:1080px;background:transparent;overflow:hidden}
+#root{position:absolute;inset:0;font-family:H,'Heebo',sans-serif;font-weight:900;direction:rtl}
+.abs{position:absolute}
+.t{color:#fff;-webkit-text-stroke:14px var(--n);paint-order:stroke fill;text-shadow:0 8px 0 rgba(11,27,43,.5),0 14px 34px rgba(0,0,0,.35);line-height:1.05;white-space:nowrap}
+.ctr{position:absolute;transform:translate(-50%,-50%)}
+.y{color:var(--y)} .pk{color:var(--p)}
+</style></head><body><div id="root"></div>
+<script>
+const TL=window.TL, IM={};
+const sp=x=>x<=0?0:1-Math.exp(-8*x)*Math.cos(12*x);
+const ease=x=>{x=Math.max(0,Math.min(1,x));return 1-Math.pow(1-x,3)};
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const IMGDIR="../assets/photos_small/";
+async function preload(){
+  const ids=[...new Set(TL.gfx.filter(g=>g.type=="photo").map(g=>g.img))];
+  await Promise.all(ids.map(id=>new Promise(r=>{const i=new Image();i.onload=()=>{IM[id]={w:i.naturalWidth,h:i.naturalHeight};r()};i.src=IMGDIR+id+".jpg"})));
+  await document.fonts.load("900 40px H","אבג"); await document.fonts.load("800 40px H","אבג"); await document.fonts.ready;
+}
+function inout(g,t,inD=.35,outD=.22){return sp((t-g.t0)/inD)*clamp((g.t1-t)/outD)}
+const R=[];
+const draw={
+photo(g,t){
+  const d=IM[g.img], p=clamp((t-g.t0)/(g.t1-g.t0));
+  const a=sp((t-g.t0)/.38);
+  const maxW=1180,maxH=690; const k=Math.min(maxW/d.w,maxH/d.h); const w=Math.round(d.w*k),h=Math.round(d.h*k);
+  const rot=g.rot+(1-a)*-14, y=470-(1-a)*520, sc=.88+.12*Math.min(a,1.04);
+  const kb=1+.1*p, tx=(g.idx%2?-1:1)*p*18;
+  const flash=Math.max(0,1-(t-g.t0)/.14)*.85;
+  const capA=sp((t-g.t0-.18)/.3);
+  return `<div class="abs" style="inset:0;background:#0B1B2B"></div>
+  <div class="abs" style="inset:-60px;background:url(${IMGDIR+g.img}.jpg) center/cover;filter:blur(38px) brightness(.45) saturate(1.2)"></div>
+  <div class="abs" style="left:${960-(w+48)/2}px;top:${y-(h+128)/2}px;width:${w}px;height:${h}px;padding:24px 24px 80px;background:#fff;border-radius:10px;box-shadow:0 30px 70px rgba(0,0,0,.55);transform:rotate(${rot}deg) scale(${sc})">
+   <div style="width:${w}px;height:${h}px;overflow:hidden;border-radius:4px"><div style="width:100%;height:100%;background:url(${IMGDIR+g.img}.jpg) center/cover;transform:scale(${kb}) translateX(${tx}px)"></div></div>
+  </div>
+  <div class="ctr" style="left:960px;top:960px;transform:translate(-50%,-50%) rotate(${-g.rot*.6}deg) scale(${capA})">
+   <div style="background:var(--y);color:var(--n);font-size:66px;padding:14px 44px;border-radius:24px;box-shadow:0 10px 0 var(--n),0 20px 40px rgba(0,0,0,.4);white-space:nowrap">${g.caption}</div></div>
+  <div class="abs" style="inset:0;background:#fff;opacity:${flash}"></div>`;
+},
+pop(g,t){
+  const a=inout(g,t,.4,.2), wob=Math.sin((t-g.t0)*9)*1.6;
+  return `<div class="ctr" style="left:${g.x}%;top:${g.y}%;transform:translate(-50%,-50%) rotate(${g.rot+wob}deg) scale(${a})"><div class="t" style="font-size:${g.size}px">${g.text} <span style="-webkit-text-stroke:0">${g.emoji||""}</span></div></div>`;
+},
+title(g,t){
+  const a=inout(g,t,.5,.3), b=inout({t0:g.t0+.18,t1:g.t1},t,.5,.3);
+  return `<div class="ctr" style="left:50%;top:26%;text-align:center">
+   <div class="t" style="font-size:150px;transform:scale(${a}) rotate(-2deg)">${g.l1}</div>
+   <div class="t y" style="font-size:150px;margin-top:6px;transform:scale(${b}) rotate(1.5deg)">${g.l2}</div></div>`;
+},
+lower(g,t){
+  const a=inout(g,t,.5,.3), x=(1-a)*-700;
+  return `<div class="abs" style="left:60px;bottom:330px;transform:translateX(${x}px);opacity:${clamp(a*1.5)}">
+   <div style="display:flex;align-items:stretch;direction:ltr"><div style="width:16px;background:var(--y);border-radius:8px 0 0 8px"></div>
+   <div style="background:rgba(11,27,43,.9);padding:14px 36px 16px;border-radius:0 18px 18px 0;direction:rtl;box-shadow:0 12px 30px rgba(0,0,0,.4)">
+   <div style="font-size:68px;color:#fff;line-height:1.1">${g.name}</div><div style="font-size:34px;color:var(--y);font-weight:800">${g.role}</div></div></div></div>`;
+},
+chapter(g,t){
+  const a=inout(g,t,.45,.25), y=-(1-a)*160;
+  return `<div class="ctr" style="left:50%;top:${92+y}px"><div style="display:flex;align-items:center;gap:22px;background:var(--n);padding:12px 40px 12px 16px;border-radius:70px;box-shadow:0 0 0 5px var(--y),0 14px 36px rgba(0,0,0,.45);white-space:nowrap">
+   <div style="width:76px;height:76px;border-radius:50%;background:var(--y);color:var(--n);font-size:54px;display:flex;align-items:center;justify-content:center">${g.n}</div>
+   <div style="font-size:58px;color:#fff">פרק ${g.n}: ${g.text}</div></div></div>`;
+},
+clock(g,t){
+  const a=inout(g,t,.4,.25);
+  return `<div class="abs" style="left:56px;top:50px;transform:translateX(${(1-a)*-300}px);opacity:${clamp(a*1.5)}">
+   <div style="background:rgba(11,27,43,.88);border-radius:22px;padding:10px 28px 12px;box-shadow:0 10px 28px rgba(0,0,0,.4);text-align:center;direction:ltr">
+   <div style="font-size:72px;color:#fff;letter-spacing:2px;line-height:1.05">🕖 ${g.text}</div><div style="font-size:34px;color:var(--y);font-weight:800;direction:rtl">${g.note}</div></div></div>`;
+},
+stat(g,t){
+  const a=inout(g,t,.5,.3), c=ease((t-g.t0-.3)/.9);
+  const rows=g.rows.map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:30px;margin:6px 0"><div style="font-size:42px;color:#fff;font-weight:800">${r[0]}</div>
+   <div style="font-size:84px;color:var(--y);min-width:150px;text-align:left;direction:ltr">${Math.round(r[1]*c)}<span style="font-size:52px">${r[2]}</span></div></div>`).join("");
+  return `<div class="abs" style="right:60px;top:170px;width:620px;transform:translateX(${(1-a)*700}px) rotate(${-2*a}deg)"><div style="background:rgba(11,27,43,.9);border-radius:28px;padding:18px 34px;border:5px solid var(--y);box-shadow:0 14px 34px rgba(0,0,0,.45)">${rows}</div></div>`;
+},
+map(g,t){
+  const p0=g.p0??0,p1=g.p1??1; const pr=p0+(p1-p0)*ease((t-g.t0)/((g.t1-g.t0)*.85));
+  const a=inout(g,t,.45,.3);
+  const pos=g.corner?`right:50px;top:${190-(1-a)*300}px;transform:scale(.5);transform-origin:top right;`:`left:210px;bottom:${60-(1-a)*380}px;`;
+  return `<div class="abs" style="${pos}width:1500px;height:300px;background:rgba(11,27,43,.86);border-radius:36px;box-shadow:0 16px 40px rgba(0,0,0,.45)">
+  <svg width="1500" height="300" viewBox="0 0 1500 300" style="position:absolute;inset:0;overflow:visible;direction:ltr">
+   <path class="mb" d="M170 200 C 480 40, 820 290, 1330 110" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="9" stroke-dasharray="4 18" stroke-linecap="round"/>
+   <path class="mp" data-p="${pr}" d="M170 200 C 480 40, 820 290, 1330 110" fill="none" stroke="#FFD23F" stroke-width="13" stroke-linecap="round"/>
+   <circle cx="170" cy="200" r="16" fill="#fff"/><circle cx="1330" cy="110" r="16" fill="#FF3B7A"/>
+   <text x="170" y="258" font-size="46" text-anchor="middle" fill="#fff" font-family="H" font-weight="900">רמת גן</text>
+   <text x="1330" y="172" font-size="46" text-anchor="middle" fill="#fff" font-family="H" font-weight="900">ירושלים</text>
+   <text class="mc" font-size="64" text-anchor="middle">${pr>.3?"🚆":"🚗"}</text>
+  </svg>
+  <div class="abs" style="left:40px;top:14px;font-size:68px;color:var(--y);direction:ltr">${Math.round(pr*60)}<span style="font-size:34px;color:#fff"> ק״מ</span></div></div>`;
+},
+end(g,t){
+  const a=inout({t0:g.t0,t1:g.t1+1},t,.5,.2), l1=sp((t-g.t0-.2)/.45), l2=sp((t-g.t0-.65)/.45), l3=sp((t-g.t0-1.3)/.4);
+  const em=["🚆","🎒","⭐","🪖","🥱","☕"].map((e,i)=>{const ph=((t-g.t0)*.35+i*.17)%1;return `<div class="abs" style="left:${8+i*17}%;top:${-10+ph*115}%;font-size:90px;opacity:.55;transform:rotate(${ph*120-30}deg)">${e}</div>`}).join("");
+  return `<div class="abs" style="inset:0;background:linear-gradient(160deg,#0B1B2B,#173a59);opacity:${clamp(a)}"></div>${em}
+  <div class="ctr" style="left:50%;top:50%;text-align:center">
+   <div class="t" style="font-size:120px;transform:scale(${l1})">${g.l1}</div>
+   <div class="t y" style="font-size:200px;margin:8px 0 30px;transform:scale(${l2}) rotate(-2deg)">${g.l2}</div>
+   <div style="display:inline-block;background:var(--y);color:var(--n);font-size:64px;padding:12px 44px;border-radius:50px;transform:scale(${l3})">${g.l3}</div></div>`;
+}};
+function subHTML(s,t){
+  const words=s.text.split(" "); const tot=words.reduce((a,w)=>a+w.length+1,0); let acc=0;
+  const d=s.t1-s.t0; const a=sp((t-s.t0)/.18);
+  const sp_=words.map((w,i)=>{const w0=s.t0+d*acc/tot; acc+=w.length+1; const w1=s.t0+d*acc/tot; const act=t>=w0&&t<w1;
+    const col=s.hi.includes(i)?"var(--p)":(act?"var(--y)":"#fff");
+    return `<span style="display:inline-block;margin:0 24px;color:${col};transform:scale(${act?1.14:1}) translateY(${act?-4:0}px)">${w}</span>`}).join("");
+  return `<div class="ctr" style="left:50%;top:880px;transform:translate(-50%,-50%) scale(${.8+.2*Math.min(a,1.05)});opacity:${clamp(a*2)}"><div class="t" style="font-size:94px;text-align:center">${sp_}</div></div>`;
+}
+window.ready=preload();
+window.render=function(t){
+  let h="";
+  for(const g of TL.gfx){ if(t>=g.t0&&t<g.t1&&draw[g.type]) h+=draw[g.type](g,t); }
+  const noSubs=TL.gfx.some(g=>(g.type=="photo"||g.type=="end")&&t>=g.t0&&t<g.t1);
+  if(!noSubs) for(const s of TL.subs){ if(t>=s.t0&&t<s.t1+.12) h+=subHTML(s,t); }
+  document.getElementById("root").innerHTML=h;
+  document.querySelectorAll(".mp").forEach(el=>{const L=el.getTotalLength(),p=parseFloat(el.dataset.p);el.style.strokeDasharray=L;el.style.strokeDashoffset=L*(1-p);
+    const pt=el.getPointAtLength(L*p);const c=el.parentNode.querySelector(".mc");c.setAttribute("x",pt.x);c.setAttribute("y",pt.y-18);});
+  return h.length>0;
+};
+</script></body></html>

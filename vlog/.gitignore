@@ -6,3 +6,9 @@ assets/music/*
 renders/*
 !*/.gitkeep
 !work/dl.py
+!work/*.py
+!work/*.html
+!work/*.cjs
+!work/timeline.json
+!assets/fonts/
+!assets/fonts/*
