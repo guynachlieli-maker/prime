@@ -12,3 +12,6 @@ renders/*
 !work/timeline.json
 !assets/fonts/
 !assets/fonts/*
+assets/photos_small/*
+!work/timeline2.json
+!work/*.cjs
