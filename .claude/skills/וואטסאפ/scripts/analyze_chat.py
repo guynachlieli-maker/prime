@@ -452,6 +452,11 @@ def analyze(msgs, system, args, group_name):
         r = max(rows, key=lambda r: r[key]) if reverse else min(rows, key=lambda r: r[key])
         return {"key": key, "name": r["name"], "value": r[key]}
 
+    # Exports made "without media" label nearly every item "<media not included>" with no type. Only a handful of
+    # lines carry a type (video note, view-once voice...), so per-type numbers would be badly misleading.
+    typed_media = sum(v for k, v in media_total.items() if k != "media")
+    all_media = sum(media_total.values())
+    media_known = all_media > 0 and typed_media / all_media >= 0.5
     big = [r for r in member_rows if r["textMessages"] >= 20]
     repliers = [r for r in member_rows if r["replies"] >= 10]
     awards = []
@@ -470,6 +475,8 @@ def analyze(msgs, system, args, group_name):
             a["award"] = award
             awards.append(a)
     for kind, award in [("sticker", "sticker"), ("audio", "voice"), ("image", "photo"), ("video", "video"), ("gif", "gifking")]:
+        if not media_known:
+            break
         rows = [(r["mediaKinds"].get(kind, 0), r["name"]) for r in member_rows]
         v, n = max(rows) if rows else (0, None)
         if v > 0:
@@ -564,6 +571,7 @@ def analyze(msgs, system, args, group_name):
         "words": sum(r["words"] for r in member_rows),
         "media": sum(r["media"] for r in member_rows),
         "mediaKinds": dict(media_total),
+        "mediaTypeKnown": media_known,
         "laughs": sum(r["laughs"] for r in member_rows),
         "questions": sum(r["questions"] for r in member_rows),
         "emojis": sum(r["emojis"] for r in member_rows),
@@ -619,7 +627,8 @@ def analyze(msgs, system, args, group_name):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("chat")
+    ap.add_argument("chat", nargs="+",
+                    help="one or more exports of the SAME chat (.txt/.zip); overlapping messages are de-duplicated")
     ap.add_argument("-o", "--out", default="stats.json")
     ap.add_argument("--title")
     ap.add_argument("--lang", choices=["he", "en"])
@@ -634,16 +643,33 @@ def main():
     ap.add_argument("--curses-file", help="extra words to count as curses, whitespace separated")
     args = ap.parse_args()
 
-    text = read_text(args.chat)
-    entries = split_entries(text)
-    if not entries:
-        sys.exit("No WhatsApp-style lines found. Is this a chat export (.txt/.zip)?")
-    order = detect_order(entries, args.date_order)
-    args._order = order
-    msgs, system, group_name = build_messages(entries, order)
+    msgs, system, group_name, seen, orders = [], Counter(), None, Counter(), []
+    for path in args.chat:
+        entries = split_entries(read_text(path))
+        if not entries:
+            sys.exit(f"No WhatsApp-style lines found in {path}. Is this a chat export (.txt/.zip)?")
+        order = detect_order(entries, args.date_order)
+        orders.append(order)
+        fmsgs, fsys, gname = build_messages(entries, order)
+        group_name = group_name or gname
+        # merge: keep every message of the first file, then only the copies a later file has beyond what we already hold
+        local = Counter()
+        added = 0
+        for m in fmsgs:
+            k = (m["ts"], m["sender"], m["text"])
+            local[k] += 1
+            if local[k] > seen[k]:
+                msgs.append(m)
+                added += 1
+        for k, v in local.items():
+            seen[k] = max(seen[k], v)
+        system.update(fsys)
+        print(f"  {Path(path).name}: {len(fmsgs)} messages, {added} new")
+    msgs.sort(key=lambda x: x["ts"])
+    args._order = orders[0]
     if not group_name:
         fm = re.search(r"(?:WhatsApp Chat with|WhatsApp עם|צ'אט WhatsApp עם|צ׳אט WhatsApp עם)\s+(.+?)(?:\.txt|\.zip)?$",
-                       Path(args.chat).stem + Path(args.chat).suffix)
+                       Path(args.chat[0]).stem + Path(args.chat[0]).suffix)
         group_name = fm.group(1).strip() if fm else None
     stats = analyze(msgs, system, args, group_name)
     Path(args.out).write_text(json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf-8")

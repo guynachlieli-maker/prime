@@ -13,6 +13,8 @@ Builds a single self-contained HTML dashboard from a WhatsApp chat export. The u
 2. **Analyze** (numbers only; message text is never stored):
    ```bash
    python scripts/analyze_chat.py chat.txt -o stats.json --title "Group name"
+   # several exports of the SAME chat (other phone, older backup...) can be merged; duplicates are removed:
+   python scripts/analyze_chat.py export1.zip export2.txt -o stats.json --title "Group name"
    ```
    Useful flags: `--lang he|en`, `--date-order dmy|mdy` (auto-detected; set it if dates look swapped), `--conv-gap 60` (minutes of silence that end a conversation), `--min-messages N` (drop lurkers/ex-members), `--anonymize` (Member 1, 2, ...), `--include-quotes` (stores the 3 longest messages - ask first, it is private text), `--curses-file words.txt`.
    Read the one-line summary it prints (messages, members, date range, date order). Sanity-check it with the user if the numbers look off.
@@ -49,4 +51,6 @@ Hero with live sparks, 16 animated KPI cards, podium with confetti, ~25 auto-com
 - **A huge "longest silence" (months or years)**: the analyzer prints a WARNING. Verify it against the raw file (no lines for those dates in any format) and ask the user whether they really did not talk then. Exports can miss periods (disappearing messages, restored backups, a changed number). Never present a gap like that as a fun fact without confirming.
 - Swapped day/month: pass `--date-order mdy`.
 - A member appears twice (phone number vs saved name): rename in the source file or merge by editing `stats.json`.
+- **Exports are often incomplete.** The dashboard can only count what is in the file; it says so under the title. Tell the user plainly when density is low or a period is missing, and suggest exporting again from the phone that holds the full history (WhatsApp Web/Desktop and freshly restored phones only have what they synced) and merging all exports with the multi-file command above.
+- **Media types**: an export made *without media* labels almost every item `<המדיה לא נכללה>` / `<Media omitted>` with no type. The analyzer sets `mediaTypeKnown=false` then, and the dashboard hides the per-type donut and per-type awards instead of showing the few lines that happen to carry a type (e.g. "video note"). Never present those as real photo/video counts.
 - Media counts look low: exports made *without media* mark them as `<Media omitted>`; that is expected.

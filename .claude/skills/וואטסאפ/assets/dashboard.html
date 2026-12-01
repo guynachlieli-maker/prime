@@ -201,6 +201,7 @@ footer{text-align:center;color:var(--muted);padding:40px 0 60px;font-size:14px}
   <span class="badge" id="badge"></span>
   <h1 id="title"></h1>
   <p class="lead" id="lead"></p>
+  <p class="lead" id="note" style="font-size:14px;margin-top:10px"></p>
   <div class="scrollcue">⌄</div>
 </header>
 <main class="wrap" id="main"></main>
@@ -330,6 +331,7 @@ const T=D.totals,F=D.facts,top=D.members[0];
 $("#title").textContent=D.meta.title;
 $("#badge").textContent=`🪖 ${S.wrapped} · ${fdate(D.meta.start,{day:"numeric",month:"long"})} – ${fdate(D.meta.end,{day:"numeric",month:"long",year:"numeric"})}`;
 setHTMLText($("#lead"),S.lead(esc(top.name),top.share.toFixed(0)));
+$("#note").textContent=he?"מבוסס רק על ההודעות שנמצאות בקובץ הייצוא. מה שלא נכלל בו, לא נספר.":"Based only on the messages found in the export file. Anything not in it is not counted.";
 $("#foot").textContent=S.foot+" · "+D.meta.generated;
 const navEl=$("#nav");
 const ids=["top","podium","awards","race","time","cal","net","cards","words","facts","table"];
@@ -344,7 +346,7 @@ tb.onclick=()=>{const cur=root.dataset.theme||(matchMedia("(prefers-color-scheme
   const peak=T.peakHour,sil=F.longestSilenceHours;
   const busy=F.busiestDay;
   const K=[
-   ["💬",S.kpi.msgs,T.messages,"",1],["📝",S.kpi.words,T.words,S.sub.words,2],["📸",S.kpi.media,T.media,S.sub.media,3],
+   ["💬",S.kpi.msgs,T.messages,"",1],["📝",S.kpi.words,T.words,S.sub.words,2],["📸",S.kpi.media,T.media,T.mediaTypeKnown?S.sub.media:(he?"הסוג לא מופיע בייצוא":"type is not in the export"),3],
    ["📆",S.kpi.days,T.activeDays,`${S.sub.of} ${T.effectiveDays||T.days}`,5],["⚡",S.kpi.perday,T.perDay,"",4,1],
    ["🔥",S.kpi.busy,busy.messages,fdate(busy.date,{day:"numeric",month:"long"}),4],
    ["🕖",S.kpi.peak,null,`${String(peak).padStart(2,"0")}:00`,5,0,`${String(peak).padStart(2,"0")}:00`],
@@ -560,7 +562,7 @@ function drawWords(){
 }
 function drawDonut(){
   donutBox.textContent="";const kinds=Object.entries(T.mediaKinds).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
-  if(!kinds.length){donutBox.parentElement.style.display="none";return}
+  if(!kinds.length||!T.mediaTypeKnown){donutBox.parentElement.parentElement.style.display="none";return}
   const tot=kinds.reduce((a,b)=>a+b[1],0),R=70,C=2*Math.PI*R;
   const svg=sv("svg",{width:190,height:190,viewBox:"0 0 190 190",role:"img","aria-label":S.media2[0]},donutBox);let off=0;
   kinds.forEach(([k,v],i)=>{const len=v/tot*C;const c=sv("circle",{cx:95,cy:95,r:R,fill:"none",stroke:pal(i),"stroke-width":28,"stroke-dasharray":`${len} ${C-len}`,"stroke-dashoffset":-off,transform:"rotate(-90 95 95)"},svg);off+=len;tipOn(c,()=>`${S.units[k]||k}: ${fmt(v)}`)});
