@@ -510,7 +510,20 @@ def analyze(msgs, system, args, group_name):
 
     # silence / bursts / milestones
     gaps = [(msgs[i + 1]["ts"] - msgs[i]["ts"], msgs[i]["ts"], msgs[i + 1]["ts"]) for i in range(len(msgs) - 1)]
-    sil = max(gaps, key=lambda g: g[0]) if gaps else (dt.timedelta(0), msgs[0]["ts"], msgs[0]["ts"])
+    # A stretch of months with no message at all is far more often a hole in the export than real silence,
+    # so it is reported as missing data and kept out of "silence", averages and quiet-day counts.
+    # (--keep-gaps counts it as real silence instead.)
+    big_td = dt.timedelta(days=args.gap_days)
+    data_gaps = [] if args.keep_gaps else [
+        {"from": g[1].date().isoformat(), "to": g[2].date().isoformat(), "days": g[0].days}
+        for g in gaps if g[0] >= big_td]
+    for dg in data_gaps:
+        for d in days:
+            if dg["from"] < d["date"] < dg["to"]:
+                d["gap"] = True
+    gaps_real = [g for g in gaps if args.keep_gaps or g[0] < big_td] or gaps
+    sil = max(gaps_real, key=lambda g: g[0]) if gaps_real else (dt.timedelta(0), msgs[0]["ts"], msgs[0]["ts"])
+    effective_days = n_days - sum(1 for d in days if d.get("gap"))
     burst_min, burst_n = minute_count.most_common(1)[0]
     burst_hr, burst_hn = hour_bucket.most_common(1)[0]
     busiest = max(days, key=lambda d: d["messages"])
@@ -530,7 +543,8 @@ def analyze(msgs, system, args, group_name):
         "burstPerHour": {"count": burst_hn, "at": burst_hr.strftime("%Y-%m-%d %H:00")},
         "longestSilenceHours": round(sil[0].total_seconds() / 3600, 1),
         "silenceFrom": sil[1].strftime("%Y-%m-%d %H:%M"), "silenceTo": sil[2].strftime("%Y-%m-%d %H:%M"),
-        "quietDays": sum(1 for d in days if d["messages"] == 0),
+        "quietDays": sum(1 for d in days if d["messages"] == 0 and not d.get("gap")),
+        "dataGaps": data_gaps,
         "busiestDay": busiest, "quietestActiveDay": quietest_active,
         "busiestWeek": {"messages": wn, "year": wk[0], "week": wk[1]},
         "groupStreak": longest_streak({d for d, c in day_count.items() if c}),
@@ -560,7 +574,8 @@ def analyze(msgs, system, args, group_name):
         "members": len(member_rows),
         "days": n_days,
         "activeDays": sum(1 for d in days if d["messages"] > 0),
-        "perDay": round(total_msgs / n_days, 1),
+        "perDay": round(total_msgs / max(1, effective_days), 1),
+        "effectiveDays": effective_days,
         "peakHour": max(hours, key=lambda h: h["messages"])["hour"],
         "peakWeekday": max(weekday, key=lambda d: d["messages"])["day"],
         "joins": system["joins"], "leaves": system["leaves"],
@@ -611,6 +626,9 @@ def main():
     ap.add_argument("--date-order", choices=["dmy", "mdy"], default="dmy")
     ap.add_argument("--conv-gap", type=int, default=60, help="minutes of silence that end a conversation")
     ap.add_argument("--min-messages", type=int, default=1, help="drop members with fewer messages")
+    ap.add_argument("--gap-days", type=int, default=120,
+                    help="a stretch with no messages at all this long is treated as missing export data")
+    ap.add_argument("--keep-gaps", action="store_true", help="count long stretches as real silence")
     ap.add_argument("--anonymize", action="store_true")
     ap.add_argument("--include-quotes", action="store_true", help="store the longest messages' text")
     ap.add_argument("--curses-file", help="extra words to count as curses, whitespace separated")
@@ -631,7 +649,11 @@ def main():
     Path(args.out).write_text(json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf-8")
     t = stats["totals"]
     f = stats["facts"]
-    if f["longestSilenceHours"] > 24 * 30:
+    for dg in f["dataGaps"]:
+        print(f"WARNING: no messages at all between {dg['from']} and {dg['to']} ({dg['days']} days). Treated as MISSING "
+              "export data (excluded from silence/averages and marked on the charts). Confirm with the user; "
+              "pass --keep-gaps if it is real silence.")
+    if not f["dataGaps"] and f["longestSilenceHours"] > 24 * 30:
         print(f"WARNING: no messages for {f['longestSilenceHours'] / 24:.0f} days ({f['silenceFrom']} -> {f['silenceTo']}). "
               "Check the raw file and confirm with the user that this is real silence, not a gap in the export.")
     print(f"OK {args.out}: {t['messages']} messages, {t['members']} members, {t['days']} days "

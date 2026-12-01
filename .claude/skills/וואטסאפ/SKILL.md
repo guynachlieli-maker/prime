@@ -45,6 +45,7 @@ Hero with live sparks, 16 animated KPI cards, podium with confetti, ~25 auto-com
 ## Troubleshooting
 
 - "No messages parsed": the export format differs; check the first lines of the file and the `LINE_RE` regex. iOS (`[12/11/2026, 19:31:05] Name: text`) and Android (`12/11/2026, 19:31 - Name: text`), 24h and AM/PM are supported.
+- **Long stretches with no message at all (default: 120+ days)** are treated as *missing export data*: the analyzer prints a WARNING, the dashboard shows a "missing data" notice and a shaded band on the timeline, and the stretch is excluded from "longest silence", messages/day and quiet-day counts. In the user's own exports three unrelated chats all lacked the same window (Apr 2024 - Nov 2025), which points at the export, not at real silence. Pass `--keep-gaps` to count it as real silence, `--gap-days N` to change the threshold, and always tell the user what was detected.
 - **A huge "longest silence" (months or years)**: the analyzer prints a WARNING. Verify it against the raw file (no lines for those dates in any format) and ask the user whether they really did not talk then. Exports can miss periods (disappearing messages, restored backups, a changed number). Never present a gap like that as a fun fact without confirming.
 - Swapped day/month: pass `--date-order mdy`.
 - A member appears twice (phone number vs saved name): rename in the source file or merge by editing `stats.json`.

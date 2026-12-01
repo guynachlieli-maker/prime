@@ -345,7 +345,7 @@ tb.onclick=()=>{const cur=root.dataset.theme||(matchMedia("(prefers-color-scheme
   const busy=F.busiestDay;
   const K=[
    ["💬",S.kpi.msgs,T.messages,"",1],["📝",S.kpi.words,T.words,S.sub.words,2],["📸",S.kpi.media,T.media,S.sub.media,3],
-   ["📆",S.kpi.days,T.activeDays,`${S.sub.of} ${T.days}`,5],["⚡",S.kpi.perday,T.perDay,"",4,1],
+   ["📆",S.kpi.days,T.activeDays,`${S.sub.of} ${T.effectiveDays||T.days}`,5],["⚡",S.kpi.perday,T.perDay,"",4,1],
    ["🔥",S.kpi.busy,busy.messages,fdate(busy.date,{day:"numeric",month:"long"}),4],
    ["🕖",S.kpi.peak,null,`${String(peak).padStart(2,"0")}:00`,5,0,`${String(peak).padStart(2,"0")}:00`],
    ["🔇",S.kpi.silence,sil>=72?Math.round(sil/24):sil,sil>=72?`${he?"ימים":"days"} · ${fdate(F.silenceFrom,{month:"short",year:"numeric"})} → ${fdate(F.silenceTo,{month:"short",year:"numeric"})}`:S.sub.hrs,6,sil>=72?0:1],["😂",S.kpi.laughs,T.laughs,"",1],["❓",S.kpi.q,T.questions,"",2],
@@ -357,6 +357,16 @@ tb.onclick=()=>{const cur=root.dataset.theme||(matchMedia("(prefers-color-scheme
     const vv=el("div","v",null,k);if(fixed)vv.textContent=fixed;else counter(vv,v,dec);
     el("div","s",fixed?"":s,k);
   });
+})();
+
+/* ---------- missing-data notice ---------- */
+(function(){
+  const gs=F.dataGaps||[];if(!gs.length)return;
+  const sec=el("section","reveal");sec.id="gapnote";$("#main").append(sec);
+  const g=el("div","glass",null,sec);g.style.borderInlineStart="6px solid var(--a4)";
+  el("h2",null,he?"⚠️ חסר מידע בייצוא":"⚠️ Missing data in the export",g);
+  const o={day:"numeric",month:"long",year:"numeric"};
+  gs.forEach(x=>el("p","hint",he?`אין אף הודעה בין ${fdate(x.from,o)} ל־${fdate(x.to,o)} (${fmt(x.days)} ימים). כנראה התקופה הזו לא נכללה בייצוא, ולכן היא לא נספרת כשקט ולא נכנסת לממוצעים.`:`There is no message at all between ${fdate(x.from,o)} and ${fdate(x.to,o)} (${fmt(x.days)} days). That period most likely was not included in the export, so it is not counted as silence or in averages.`,g));
 })();
 
 /* ---------- podium ---------- */
@@ -484,6 +494,9 @@ function drawLine(){
   const defs=sv("defs",{},svg),gr=sv("linearGradient",{id:"lg",x1:0,x2:0,y1:0,y2:1},defs);
   sv("stop",{offset:"0","stop-color":"var(--a2)","stop-opacity":.7},gr);sv("stop",{offset:"1","stop-color":"var(--a2)","stop-opacity":0},gr);
   const pts=ds.map((d,i)=>[x(i),y(d.messages)]);
+  let st=null;ds.forEach((d,i)=>{if(d.gap&&st===null)st=i;if(st!==null&&(!d.gap||i===n-1)){const en=d.gap?i:i-1,xa=Math.min(x(st),x(en)),xb=Math.max(x(st),x(en));
+    sv("rect",{x:xa,y:m.t,width:Math.max(2,xb-xa),height:H-m.t-m.b,fill:"var(--border)",opacity:.45},svg);
+    const tx=sv("text",{x:(xa+xb)/2,y:H/2,"text-anchor":"middle"},svg);tx.textContent=he?"אין נתונים בייצוא":"no data in export";st=null}});
   sv("path",{d:`M${pts.map(p=>p.join(",")).join("L")}L${x(n-1)},${H-m.b}L${x(0)},${H-m.b}Z`,fill:"url(#lg)"},svg);
   sv("path",{d:`M${pts.map(p=>p.join(",")).join("L")}`,fill:"none",stroke:"var(--a2)","stroke-width":2,"stroke-linejoin":"round"},svg);
   const avg=ds.map((_,i)=>{const s=ds.slice(Math.max(0,i-6),i+1);return s.reduce((a,b)=>a+b.messages,0)/s.length});
@@ -502,7 +515,9 @@ function drawCal(){
   calBox.textContent="";const ds=D.days.length>400?D.days.slice(-365):D.days;calBox.style.setProperty("--cs",(ds.length<=70?(innerWidth<520?38:56):22)+"px");const mx=Math.max(1,...ds.map(d=>d.messages));
   const first=new Date(ds[0].date+"T00:00:00").getDay();for(let i=0;i<first;i++)el("div",null,"",calBox);
   const showNum=ds.length<=70,A=rgbOf("var(--a1)"),B=rgbOf("var(--surface2)");
-  ds.forEach(d=>{const c=el("div","d"+(d.messages===mx?" top":""),null,calBox);const i=d.messages/mx;const f=d.messages?.12+.88*Math.pow(i,.8):0;const mix=A.map((x,k)=>x*f+B[k]*(1-f));c.style.background=`rgb(${mix.map(Math.round)})`;c.style.color=textOn(mix);
+  ds.forEach(d=>{
+    if(d.gap){const c=el("div","d",null,calBox);c.style.background="var(--surface2)";c.style.color="var(--muted)";if(showNum){el("small",null,fdate(d.date),c);el("b",null,"–",c)}tipOn(c,()=>he?"אין נתונים בייצוא":"no data in export");return}
+    const c=el("div","d"+(d.messages===mx?" top":""),null,calBox);const i=d.messages/mx;const f=d.messages?.12+.88*Math.pow(i,.8):0;const mix=A.map((x,k)=>x*f+B[k]*(1-f));c.style.background=`rgb(${mix.map(Math.round)})`;c.style.color=textOn(mix);
     if(showNum){el("small",null,fdate(d.date),c);el("b",null,String(d.messages),c)}tipOn(c,()=>`${fdate(d.date,{day:"numeric",month:"long"})}: ${fmt(d.messages)}`)});
 }
 function drawNet(){
