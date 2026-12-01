@@ -18,11 +18,12 @@ Builds a single self-contained HTML dashboard from a WhatsApp chat export. The u
    Read the one-line summary it prints (messages, members, date range, date order). Sanity-check it with the user if the numbers look off.
 3. **Build the page:**
    ```bash
-   python scripts/build_dashboard.py stats.json -o wrapped.html
+   python scripts/build_dashboard.py stats.json -o wrapped.html            # standalone, open in any browser
+   python scripts/build_dashboard.py stats.json -o wrapped_artifact.html --artifact   # fragment to publish with the Artifact tool
    python scripts/check_contrast.py        # must print ALL GOOD
    ```
 4. **Look at it before publishing.** Render with Playwright (preinstalled in cloud sessions), scroll through so reveal animations fire, and screenshot dark + light + 400px mobile. Check: no console errors, no horizontal scroll, every label readable.
-5. **Publish** with the Artifact tool: load the `artifact-design` skill first (the page is already themed; keep its `<title>` and tokens), publish `wrapped.html` privately, give the user the link. The chat is private data, so do not share it widely and say it is private by default.
+5. **Publish** with the Artifact tool: load the `artifact-design` skill first (the page is already themed; keep its `<title>` and tokens), publish `wrapped_artifact.html` (the `--artifact` build; the publisher adds its own skeleton) privately, give the user the link. The chat is private data, so do not share it widely and say it is private by default.
 
 ## What the dashboard contains
 

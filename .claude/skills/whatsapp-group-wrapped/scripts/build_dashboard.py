@@ -17,6 +17,8 @@ def main():
     ap.add_argument("-o", "--out", default="wrapped.html")
     ap.add_argument("--title")
     ap.add_argument("--template", default=str(TEMPLATE))
+    ap.add_argument("--artifact", action="store_true",
+                    help="emit a page fragment for the Artifact tool (it adds its own doctype/head/body skeleton)")
     a = ap.parse_args()
 
     data = json.loads(Path(a.stats).read_text(encoding="utf-8"))
@@ -30,7 +32,11 @@ def main():
         raise SystemExit("template is missing the /*__DATA__*/null placeholder")
     html = html.replace("/*__DATA__*/null", blob, 1)
     title = re.escape("Group Wrapped")
-    html = re.sub(r"<title>" + title + "</title>", lambda _m: "<title>" + re.sub(r"[<>&]", "", data["meta"]["title"]) + " Wrapped</title>", html, count=1)
+    html = re.sub(r"<title>" + title + "</title>", lambda _m: "<title>" + re.sub(r"[<>&]", "", data["meta"]["title"]) + ("" if data["meta"].get("lang") == "he" else " Wrapped") + "</title>", html, count=1)
+    if a.artifact:
+        # keep <title>, <link>, <style>, body content; drop the document wrapper the publisher supplies
+        html = re.sub(r"(?is)<!doctype[^>]*>|</?html[^>]*>|</?head>|</?body[^>]*>|<meta charset[^>]*>|<meta name=\"viewport\"[^>]*>", "", html)
+        html = html.strip() + "\n"
     Path(a.out).write_text(html, encoding="utf-8")
     print(f"wrote {a.out} ({len(html) / 1024:.0f} KB)")
 

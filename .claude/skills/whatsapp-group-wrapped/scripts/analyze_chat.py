@@ -34,7 +34,7 @@ LINE_RE = re.compile(
 SENDER_RE = re.compile(r"^([^:\n]{1,60}?): (.*)$", re.S)
 
 MEDIA_HINT = re.compile(
-    r"omitted|הושמט|<attached:|\(file attached\)|\.(jpg|jpeg|png|webp|mp4|opus|m4a|pdf|docx?|xlsx?|vcf)\b",
+    r"omitted|הושמט|לא נכללה|media not included|<attached:|\(file attached\)|\.(jpg|jpeg|png|webp|mp4|opus|m4a|pdf|docx?|xlsx?|vcf)\b",
     re.I,
 )
 MEDIA_KINDS = [  # order matters: first match wins
@@ -47,7 +47,7 @@ MEDIA_KINDS = [  # order matters: first match wins
     ("contact", r"contact|איש קשר|\.vcf"),
 ]
 DELETED_RE = re.compile(
-    r"this message was deleted|you deleted this message|הודעה זו נמחקה|מחקת הודעה זו", re.I
+    r"this message was deleted|you deleted this message|ה?הודעה (?:זו|הזו) נמחקה|מחקת הודעה (?:זו|הזו)", re.I
 )
 EDITED_RE = re.compile(r"<this message was edited>|<ההודעה נערכה>|‎?<הודעה זו נערכה>", re.I)
 URL_RE = re.compile(r"https?://\S+|www\.\S+", re.I)
