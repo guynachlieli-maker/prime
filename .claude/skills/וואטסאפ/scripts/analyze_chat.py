@@ -53,7 +53,7 @@ EDITED_RE = re.compile(r"<this message was edited>|<ההודעה נערכה>|‎
 URL_RE = re.compile(r"https?://\S+|www\.\S+", re.I)
 POLL_RE = re.compile(r"^(POLL:|סקר:)", re.I)
 LOCATION_RE = re.compile(r"location:|מיקום:|maps\.google|goo\.gl/maps", re.I)
-CALL_RE = re.compile(r"missed (voice|video) call|שיחת (קול|וידאו) שלא נענתה|שיחה שלא נענתה", re.I)
+CALL_RE = re.compile(r"missed (?:voice|video) call|שיחה (?:קולית|מצולמת|וידאו|קול) שלא נענתה|שיחת (?:קול|וידאו) שלא נענתה|שיחה שלא נענתה", re.I)
 JOIN_RE = re.compile(r"\b(joined|added)\b|הצטרף|הצטרפה|הוסיף|הוסיפה|נוסף|נוספה", re.I)
 LEFT_RE = re.compile(r"\b(left|removed)\b|עזב|עזבה|הסיר|הסירה|הוסר|הוסרה", re.I)
 LAUGH_RE = re.compile(r"ח{2,}|ה{3,}|haha|hehe|ahah|lol|lmao|rofl|😂|🤣|😹", re.I)
@@ -195,6 +195,8 @@ def build_messages(entries, order):
         sender, text = clean_name(m.group(1)), m.group(2).strip(INVIS + " \n")
         if DELETED_RE.search(text):
             kind = "deleted"
+        elif len(text) < 80 and CALL_RE.search(text):
+            kind = "call"  # missed-call notice: counted as a call, not as a message
         else:
             mk = media_kind(text)
             kind = ("media:" + mk) if mk else "text"
@@ -314,6 +316,9 @@ def analyze(msgs, system, args, group_name):
         if k == "deleted":
             M[s]["deleted"] += 1
             continue
+        if k == "call":
+            M[s]["calls"] += 1
+            continue
         M[s]["messages"] += 1
         m_days[s].add(d)
         day_count[d] += 1
@@ -421,6 +426,7 @@ def analyze(msgs, system, args, group_name):
             "curses": int(x["curses"]),
             "links": int(x["links"]),
             "deleted": int(x["deleted"]),
+            "calls": int(x["calls"]),
             "edited": int(x["edited"]),
             "morning": int(x["morning"]),
             "night": int(x["night"]),
@@ -550,6 +556,7 @@ def analyze(msgs, system, args, group_name):
         "curses": sum(r["curses"] for r in member_rows),
         "links": sum(r["links"] for r in member_rows),
         "deleted": sum(r["deleted"] for r in member_rows),
+        "calls": sum(r["calls"] for r in member_rows),
         "members": len(member_rows),
         "days": n_days,
         "activeDays": sum(1 for d in days if d["messages"] > 0),

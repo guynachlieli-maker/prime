@@ -246,7 +246,7 @@ const S=he?{
  foot:"נוצר מייצוא הצ'אט • כל הניתוח נעשה על המספרים בלבד",
  units:{messages:"הודעות",media:"פריטי מדיה",avgWords:"מילים בממוצע להודעה",laughs:"הודעות עם חחח",questions:"שאלות",night:"הודעות בלילה (23–6)",morning:"הודעות בבוקר (5–9)",starters:"שיחות שפתח/ה",closers:"שיחות שסגר/ה",curses:"קללות",emojis:"אימוג'ים",activeDays:"ימים פעילים",longest:"מילים בהודעה אחת",links:"קישורים",doubleTexts:"הודעות ברצף",exclaims:"הודעות עם !",shouts:"הודעות בצעקות",deleted:"הודעות שנמחקו",streak:"ימים ברצף",medianReplySec:"דקות תגובה (חציון)",sticker:"סטיקרים",audio:"הקלטות",image:"תמונות",video:"סרטונים",gif:"גיפים"},
  aw:{chatter:["🎤","מלך הצ'אט"],media:["📸","מלך המדיה"],essay:["✍️","הסופר/ת"],laughs:["😂","הצוחק/ת הרשמי/ת"],questions:["❓","שואל/ת השאלות"],night:["🦉","ינשוף/ית הלילה"],morning:["🌅","הציפור המוקדמת"],starter:["🚀","מתניע/ת השיחות"],closer:["🔚","הסוגר/ת"],curses:["🤬","פה מלוכלך"],emoji:["🎨","מלך האימוג'ים"],loyal:["🫡","הנאמן/ה"],longest:["📜","הנאום הארוך"],links:["🔗","סוכן/ת הקישורים"],double:["📨","הכותב/ת ברצף"],exclaim:["❗","מלך הקריאות"],shout:["📢","הצועק/ת"],deleter:["🫥","מוחק/ת ההודעות"],streak:["🔥","שיאן/ית הרצף"],fast:["⚡","המגיב/ה המהיר/ה"],slow:["🐢","המגיב/ה האיטי/ת"],ghost:["👻","הרוח"],sticker:["🎭","מלך הסטיקרים"],voice:["🎙️","מלך ההקלטות"],photo:["🖼️","הצלם/ת"],video:["🎬","הבמאי/ת"],gifking:["🎞️","מלך הגיפים"]},
- f:{burst:["הודעות בדקה אחת","at"],hour:["הודעות בשעה אחת","at"],silence:["שעות – השקט הכי ארוך","from"],quiet:["ימים בלי אף הודעה",""],week:["הודעות בשבוע הכי עמוס",""],streak:["ימים ברצף שהקבוצה דיברה",""],longest:["מילים בהודעה הכי ארוכה","by"],first:["ההודעה הראשונה","by"],pages:["עמודי ספר של טקסט",""],chars:["תווים נכתבו",""],conv:["שיחות נפתחו",""],convlen:["הודעות בשיחה הכי ארוכה","on"],convavg:["הודעות בשיחה ממוצעת",""],people:["משתתפים בשיחה בממוצע",""]},
+ f:{burst:["הודעות בדקה אחת","at"],hour:["הודעות בשעה אחת","at"],silence:["שעות – השקט הכי ארוך","from"],quiet:["ימים בלי אף הודעה",""],week:["הודעות בשבוע הכי עמוס",""],streak:["ימים ברצף שהקבוצה דיברה",""],longest:["מילים בהודעה הכי ארוכה","by"],first:["ההודעה הראשונה","by"],pages:["עמודי ספר של טקסט",""],chars:["תווים נכתבו",""],conv:["שיחות נפתחו",""],convlen:["הודעות בשיחה הכי ארוכה","on"],convavg:["הודעות בשיחה ממוצעת",""],people:["משתתפים בשיחה בממוצע",""],calls:["שיחות שלא נענו",""]},
  mc:{msgs:"הודעות",words:"מילים/הודעה",days:"ימים",laughs:"חחח",q:"שאלות",reply:"דק' תגובה"},
  cols:{name:"שם",messages:"הודעות",share:"%",media:"מדיה",words:"מילים",avgWords:"מילים/הודעה",longest:"הכי ארוכה",laughs:"חחח",questions:"שאלות",emojis:"אימוג'ים",curses:"קללות",links:"קישורים",morning:"בוקר",night:"לילה",starters:"פתח",closers:"סגר",doubleTexts:"ברצף",activeDays:"ימים",streak:"רצף",medianReplySec:"תגובה (שנ')"},
  and:"ו",to:"→",by:"ע״י",
@@ -270,12 +270,19 @@ const S=he?{
  foot:"Generated from the chat export • numbers only",
  units:{messages:"messages",media:"media items",avgWords:"words per message",laughs:"laugh messages",questions:"questions",night:"night messages (11pm–6am)",morning:"morning messages (5–9am)",starters:"conversations started",closers:"conversations closed",curses:"swears",emojis:"emojis",activeDays:"active days",longest:"words in one message",links:"links",doubleTexts:"back-to-back messages",exclaims:"messages with !",shouts:"ALL-CAPS messages",deleted:"deleted messages",streak:"day streak",medianReplySec:"sec median reply",sticker:"stickers",audio:"voice notes",image:"photos",video:"videos",gif:"GIFs"},
  aw:{chatter:["🎤","Chat King"],media:["📸","Media Mogul"],essay:["✍️","The Novelist"],laughs:["😂","Official Laugher"],questions:["❓","Question Master"],night:["🦉","Night Owl"],morning:["🌅","Early Bird"],starter:["🚀","Conversation Starter"],closer:["🔚","The Closer"],curses:["🤬","Potty Mouth"],emoji:["🎨","Emoji King"],loyal:["🫡","The Loyal One"],longest:["📜","The Speech"],links:["🔗","Link Dealer"],double:["📨","Double Texter"],exclaim:["❗","Exclamation King"],shout:["📢","The Shouter"],deleter:["🫥","Message Deleter"],streak:["🔥","Streak Champion"],fast:["⚡","Fastest Replier"],slow:["🐢","Slowest Replier"],ghost:["👻","The Ghost"],sticker:["🎭","Sticker King"],voice:["🎙️","Voice-note King"],photo:["🖼️","Photographer"],video:["🎬","Director"],gifking:["🎞️","GIF King"]},
- f:{burst:["messages in one minute","at"],hour:["messages in one hour","at"],silence:["hours – longest silence","from"],quiet:["days with no messages",""],week:["messages in the busiest week",""],streak:["days the group talked in a row",""],longest:["words in the longest message","by"],first:["the first message","by"],pages:["book pages of text",""],chars:["characters typed",""],conv:["conversations started",""],convlen:["messages in the longest conversation","on"],convavg:["messages per conversation",""],people:["people per conversation",""]},
+ f:{burst:["messages in one minute","at"],hour:["messages in one hour","at"],silence:["hours – longest silence","from"],quiet:["days with no messages",""],week:["messages in the busiest week",""],streak:["days the group talked in a row",""],longest:["words in the longest message","by"],first:["the first message","by"],pages:["book pages of text",""],chars:["characters typed",""],conv:["conversations started",""],convlen:["messages in the longest conversation","on"],convavg:["messages per conversation",""],people:["people per conversation",""],calls:["missed calls",""]},
  mc:{msgs:"messages",words:"words/msg",days:"days",laughs:"laughs",q:"questions",reply:"min reply"},
  cols:{name:"Name",messages:"Messages",share:"%",media:"Media",words:"Words",avgWords:"Words/msg",longest:"Longest",laughs:"Laughs",questions:"Questions",emojis:"Emojis",curses:"Swears",links:"Links",morning:"Morning",night:"Night",starters:"Started",closers:"Closed",doubleTexts:"Doubles",activeDays:"Days",streak:"Streak",medianReplySec:"Reply (s)"},
  and:"&",to:"→",by:"by",
 };
 
+/* two-person chats: say "chat" instead of "group" */
+if(D.totals.members<=2){
+  S.podium=he?["🏅 הפודיום","מי מדבר יותר בשיחה"]:["🏅 The Podium","Who talks more"];
+  S.lead=he?((n,p)=>`<b>${n}</b> כתב/ה <b>${p}%</b> מכל ההודעות בשיחה. הנה כל המספרים.`):((n,p)=>`<b>${n}</b> wrote <b>${p}%</b> of all messages. Here are all the numbers.`);
+  S.kpi.members=he?"משתתפים":"People";
+  S.sub.streak=he?"ימים ברצף":"days in a row";
+}
 /* ---------- helpers ---------- */
 const NS="http://www.w3.org/2000/svg";
 const $=(s,r=document)=>r.querySelector(s);
@@ -422,6 +429,7 @@ const lineSec=section("line",4,S.line[0],S.line[1]);const lineBox=el("div","char
 const calSec=section("cal",5,S.cal[0],S.cal[1]+(D.days.length>400?(he?" · 12 החודשים האחרונים":" · last 12 months"):""));const calW=el("div","calw",null,calSec);const calBox=el("div","cal",null,calW);
 const netSec=section("net",6,S.net[0],S.net[1]);const netBox=el("div","chart",null,netSec);
 const pairSec=section("pairs",6,S.pairs[0],S.pairs[1]);const pairBox=el("div","hbar",null,pairSec);
+if(D.members.length<3){["net","pairs"].forEach(id=>{const n=document.getElementById(id);if(n)n.style.display="none"});const a=document.querySelector('nav.top a[href="#net"]');if(a)a.style.display="none"}
 const cardsSec=section("cards",7,S.cards[0],S.cards[1]);const cardsBox=el("div","mcards",null,cardsSec);
 const wordsGrid=el("div","grid2");$("#main").append(wordsGrid);wordsGrid.className="grid2 reveal";wordsGrid.id="words";
 const wBox=el("div","glass",null,wordsGrid);el("h2",null,S.words[0],wBox);el("p","hint",S.words[1],wBox);const wCloud=el("div","cloud",null,wBox);
@@ -553,6 +561,7 @@ function drawFacts(){
   fact(factsBox,F.burstPerMinute.count,S.f.burst[0],fdatetime(F.burstPerMinute.at));
   fact(factsBox,F.burstPerHour.count,S.f.hour[0],fdatetime(F.burstPerHour.at));
   fact(factsBox,F.longestSilenceHours,S.f.silence[0],`${fdatetime(F.silenceFrom)} → ${fdatetime(F.silenceTo)}`,1);
+  if(T.calls)fact(factsBox,T.calls,S.f.calls[0]);
   fact(factsBox,F.quietDays,S.f.quiet[0]);fact(factsBox,F.busiestWeek.messages,S.f.week[0]);
   fact(factsBox,F.groupStreak,S.f.streak[0]);
   if(F.longestMessage)fact(factsBox,F.longestMessage.words,S.f.longest[0],`${S.by} ${F.longestMessage.name}, ${fdate(F.longestMessage.date,{day:"numeric",month:"long"})}`);
