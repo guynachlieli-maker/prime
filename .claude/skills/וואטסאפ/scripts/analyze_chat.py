@@ -630,6 +630,10 @@ def main():
     stats = analyze(msgs, system, args, group_name)
     Path(args.out).write_text(json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf-8")
     t = stats["totals"]
+    f = stats["facts"]
+    if f["longestSilenceHours"] > 24 * 30:
+        print(f"WARNING: no messages for {f['longestSilenceHours'] / 24:.0f} days ({f['silenceFrom']} -> {f['silenceTo']}). "
+              "Check the raw file and confirm with the user that this is real silence, not a gap in the export.")
     print(f"OK {args.out}: {t['messages']} messages, {t['members']} members, {t['days']} days "
           f"({stats['meta']['start']} -> {stats['meta']['end']}), date order {order}, lang {stats['meta']['lang']}")
 

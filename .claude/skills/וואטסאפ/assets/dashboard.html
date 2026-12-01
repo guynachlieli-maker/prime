@@ -348,7 +348,7 @@ tb.onclick=()=>{const cur=root.dataset.theme||(matchMedia("(prefers-color-scheme
    ["📆",S.kpi.days,T.activeDays,`${S.sub.of} ${T.days}`,5],["⚡",S.kpi.perday,T.perDay,"",4,1],
    ["🔥",S.kpi.busy,busy.messages,fdate(busy.date,{day:"numeric",month:"long"}),4],
    ["🕖",S.kpi.peak,null,`${String(peak).padStart(2,"0")}:00`,5,0,`${String(peak).padStart(2,"0")}:00`],
-   ["🔇",S.kpi.silence,sil,S.sub.hrs,6,1],["😂",S.kpi.laughs,T.laughs,"",1],["❓",S.kpi.q,T.questions,"",2],
+   ["🔇",S.kpi.silence,sil>=72?Math.round(sil/24):sil,sil>=72?`${he?"ימים":"days"} · ${fdate(F.silenceFrom,{month:"short",year:"numeric"})} → ${fdate(F.silenceTo,{month:"short",year:"numeric"})}`:S.sub.hrs,6,sil>=72?0:1],["😂",S.kpi.laughs,T.laughs,"",1],["❓",S.kpi.q,T.questions,"",2],
    ["🎨",S.kpi.emo,T.emojis,"",3],["🤬",S.kpi.curse,T.curses,"",6],["🔗",S.kpi.links,T.links,"",2],
    ["👥",S.kpi.members,T.members,"",5],["📚",S.kpi.pages,F.bookPages,S.sub.pages,4],["🏃",S.kpi.streak,F.groupStreak,S.sub.streak,1],
   ];
@@ -560,7 +560,7 @@ function drawFacts(){
   fact(convBox,C.longest.messages,S.f.convlen[0],`${fdate(C.longest.date,{day:"numeric",month:"long"})} · ${Math.round(C.longest.minutes/60)}h`);
   fact(factsBox,F.burstPerMinute.count,S.f.burst[0],fdatetime(F.burstPerMinute.at));
   fact(factsBox,F.burstPerHour.count,S.f.hour[0],fdatetime(F.burstPerHour.at));
-  fact(factsBox,F.longestSilenceHours,S.f.silence[0],`${fdatetime(F.silenceFrom)} → ${fdatetime(F.silenceTo)}`,1);
+  F.longestSilenceHours>=72?fact(factsBox,Math.round(F.longestSilenceHours/24),he?"ימים – השקט הכי ארוך (אין אף הודעה בייצוא)":"days – longest silence (no messages in the export)",`${fdatetime(F.silenceFrom)} → ${fdatetime(F.silenceTo)}`):fact(factsBox,F.longestSilenceHours,S.f.silence[0],`${fdatetime(F.silenceFrom)} → ${fdatetime(F.silenceTo)}`,1);
   if(T.calls)fact(factsBox,T.calls,S.f.calls[0]);
   fact(factsBox,F.quietDays,S.f.quiet[0]);fact(factsBox,F.busiestWeek.messages,S.f.week[0]);
   fact(factsBox,F.groupStreak,S.f.streak[0]);

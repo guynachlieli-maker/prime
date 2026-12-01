@@ -45,6 +45,7 @@ Hero with live sparks, 16 animated KPI cards, podium with confetti, ~25 auto-com
 ## Troubleshooting
 
 - "No messages parsed": the export format differs; check the first lines of the file and the `LINE_RE` regex. iOS (`[12/11/2026, 19:31:05] Name: text`) and Android (`12/11/2026, 19:31 - Name: text`), 24h and AM/PM are supported.
+- **A huge "longest silence" (months or years)**: the analyzer prints a WARNING. Verify it against the raw file (no lines for those dates in any format) and ask the user whether they really did not talk then. Exports can miss periods (disappearing messages, restored backups, a changed number). Never present a gap like that as a fun fact without confirming.
 - Swapped day/month: pass `--date-order mdy`.
 - A member appears twice (phone number vs saved name): rename in the source file or merge by editing `stats.json`.
 - Media counts look low: exports made *without media* mark them as `<Media omitted>`; that is expected.
