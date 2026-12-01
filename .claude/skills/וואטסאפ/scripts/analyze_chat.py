@@ -47,7 +47,7 @@ MEDIA_KINDS = [  # order matters: first match wins
     ("contact", r"contact|איש קשר|\.vcf"),
 ]
 DELETED_RE = re.compile(
-    r"this message was deleted|you deleted this message|ה?הודעה (?:זו|הזו) נמחקה|מחקת הודעה (?:זו|הזו)", re.I
+    r"this message was deleted|you deleted this message|ה?הודעה (?:זו|הזו) נמחקה|מחקת (?:את )?ה?הודעה (?:זו|הזו)", re.I
 )
 EDITED_RE = re.compile(r"<this message was edited>|<ההודעה נערכה>|‎?<הודעה זו נערכה>", re.I)
 URL_RE = re.compile(r"https?://\S+|www\.\S+", re.I)
@@ -270,6 +270,7 @@ def analyze(msgs, system, args, group_name):
     m_days = defaultdict(set)
     m_hours = defaultdict(lambda: [0] * 24)
     m_words = defaultdict(Counter)
+    m_df = defaultdict(Counter)
     m_emoji = defaultdict(Counter)
     m_delay = defaultdict(list)
     day_count = Counter()
@@ -380,6 +381,8 @@ def analyze(msgs, system, args, group_name):
         for w in words:
             m_words[s][w] += 1
             g_words[w] += 1
+        for w in set(words):  # document frequency: a single pasted essay cannot create a "signature word"
+            m_df[s][w] += 1
 
     members = sorted(M.keys(), key=lambda x: -M[x]["messages"])
     total_msgs = int(sum(M[s]["messages"] for s in members))
@@ -388,14 +391,14 @@ def analyze(msgs, system, args, group_name):
     # signature words: how much more a member uses a word than the group does
     sig = {}
     for s in members:
-        tot = sum(m_words[s].values()) or 1
+        tot = sum(m_df[s].values()) or 1
         scored = []
-        for w, c in m_words[s].items():
+        for w, c in m_df[s].items():
             if c < 3:
                 continue
             share_m = c / tot
-            share_g = g_words[w] / gword_total
-            owners = sum(1 for o in members if m_words[o][w] > 0)
+            share_g = sum(m_df[o][w] for o in members) / max(1, sum(sum(m_df[o].values()) for o in members))
+            owners = sum(1 for o in members if m_df[o][w] > 0)
             if owners > max(3, len(members) // 2):
                 continue
             scored.append((share_m / share_g * math.log(c + 1), w, c))
