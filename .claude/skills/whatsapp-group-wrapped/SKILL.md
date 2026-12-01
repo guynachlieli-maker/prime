@@ -1,0 +1,49 @@
+---
+name: whatsapp-group-wrapped
+description: Turn a WhatsApp group chat export (.txt or .zip) into a stunning "Wrapped"-style dashboard with dozens of statistics - top chatters, awards, animated message race, hour/weekday heatmaps, who-replies-to-whom network, emoji and word clouds, per-member cards, fun facts. Use whenever the user mentions a WhatsApp group/chat export, "סיכום קבוצה", "סטטיסטיקות לקבוצה", "וואטסאפ", group chat stats or wrapped, or wants a pretty dashboard about a group conversation - even if they do not say "WhatsApp" explicitly. Works in Hebrew and English, light and dark theme, publishes as a private artifact.
+---
+
+# WhatsApp Group Wrapped
+
+Builds a single self-contained HTML dashboard from a WhatsApp chat export. The user's earlier requests shaped this skill: **many more statistics**, **a "wow" look**, and **text that is always readable** (no black-on-black). The bundled scripts do the heavy lifting so the result is consistent every time.
+
+## Workflow
+
+1. **Get the export.** Ask the user for the chat file (WhatsApp → group → Export chat → *Without media*). A `.txt` or the `.zip` both work. If they have none, `scripts/make_sample_chat.py` makes a fake Hebrew chat for a demo.
+2. **Analyze** (numbers only; message text is never stored):
+   ```bash
+   python scripts/analyze_chat.py chat.txt -o stats.json --title "Group name"
+   ```
+   Useful flags: `--lang he|en`, `--date-order dmy|mdy` (auto-detected; set it if dates look swapped), `--conv-gap 60` (minutes of silence that end a conversation), `--min-messages N` (drop lurkers/ex-members), `--anonymize` (Member 1, 2, ...), `--include-quotes` (stores the 3 longest messages - ask first, it is private text), `--curses-file words.txt`.
+   Read the one-line summary it prints (messages, members, date range, date order). Sanity-check it with the user if the numbers look off.
+3. **Build the page:**
+   ```bash
+   python scripts/build_dashboard.py stats.json -o wrapped.html
+   python scripts/check_contrast.py        # must print ALL GOOD
+   ```
+4. **Look at it before publishing.** Render with Playwright (preinstalled in cloud sessions), scroll through so reveal animations fire, and screenshot dark + light + 400px mobile. Check: no console errors, no horizontal scroll, every label readable.
+5. **Publish** with the Artifact tool: load the `artifact-design` skill first (the page is already themed; keep its `<title>` and tokens), publish `wrapped.html` privately, give the user the link. The chat is private data, so do not share it widely and say it is private by default.
+
+## What the dashboard contains
+
+Hero with live sparks, 16 animated KPI cards, podium with confetti, ~25 auto-computed awards, animated bar-chart race (play button), text-vs-media bars, weekday columns, radial 24h clock, weekday x hour heatmap, daily timeline with 7-day average, calendar, reply network, best pairs, per-member cards (hour sparkline, signature words, emojis, reply speed), word cloud, emoji wall, media donut, conversation stats, ~15 facts (silence, bursts, milestones, streaks), sortable full table. See `references/stats-catalog.md` for every metric and how it is computed.
+
+## Design rules (why the template looks the way it does)
+
+- **Contrast is a hard requirement.** All colors are tokens in `:root` of `assets/dashboard.html`; text sits on solid surfaces, and text over a colored fill uses `--ink` (dark on bright accents in dark mode, white on deep accents in light mode). `check_contrast.py` verifies 88 pairs across both themes. After changing any color, rerun it. Never put a hard-coded color on text.
+- Calendar cell text color is computed from the cell's actual blended background, because a gradient of intensities has no single safe text color.
+- Chat names and words are untrusted: the template only uses `textContent`, never raw HTML.
+- Respect `prefers-reduced-motion`; everything works at 400px and in RTL (Hebrew) or LTR (English) automatically from `meta.lang`.
+
+## Extending
+
+- New metric: compute it in `analyze_chat.py` (per-member row or `facts`), then show it in `assets/dashboard.html` (add to `KPI`, `awards` map `S.aw`, or `drawFacts`). Add strings for **both** `he` and `en` objects.
+- New language: add another strings object next to `he`/`en` in the template.
+- The curse list and stopword sets live at the top of `analyze_chat.py`.
+
+## Troubleshooting
+
+- "No messages parsed": the export format differs; check the first lines of the file and the `LINE_RE` regex. iOS (`[12/11/2026, 19:31:05] Name: text`) and Android (`12/11/2026, 19:31 - Name: text`), 24h and AM/PM are supported.
+- Swapped day/month: pass `--date-order mdy`.
+- A member appears twice (phone number vs saved name): rename in the source file or merge by editing `stats.json`.
+- Media counts look low: exports made *without media* mark them as `<Media omitted>`; that is expected.
