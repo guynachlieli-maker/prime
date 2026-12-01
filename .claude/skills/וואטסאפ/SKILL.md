@@ -1,5 +1,5 @@
 ---
-name: whatsapp-group-wrapped
+name: וואטסאפ
 description: Turn a WhatsApp group chat export (.txt or .zip) into a stunning "Wrapped"-style dashboard with dozens of statistics - top chatters, awards, animated message race, hour/weekday heatmaps, who-replies-to-whom network, emoji and word clouds, per-member cards, fun facts. Use whenever the user mentions a WhatsApp group/chat export, "סיכום קבוצה", "סטטיסטיקות לקבוצה", "וואטסאפ", group chat stats or wrapped, or wants a pretty dashboard about a group conversation - even if they do not say "WhatsApp" explicitly. Works in Hebrew and English, light and dark theme, publishes as a private artifact.
 ---
 
