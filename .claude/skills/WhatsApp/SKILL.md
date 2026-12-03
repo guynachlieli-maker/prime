@@ -1,6 +1,6 @@
 ---
-name: וואטסאפ
-description: Turn a WhatsApp group chat export (.txt or .zip) into a stunning "Wrapped"-style dashboard with dozens of statistics - top chatters, awards, animated message race, hour/weekday heatmaps, who-replies-to-whom network, emoji and word clouds, per-member cards, fun facts. Use whenever the user mentions a WhatsApp group/chat export, "סיכום קבוצה", "סטטיסטיקות לקבוצה", "וואטסאפ", group chat stats or wrapped, or wants a pretty dashboard about a group conversation - even if they do not say "WhatsApp" explicitly. Works in Hebrew and English, light and dark theme, publishes as a private artifact.
+name: WhatsApp
+description: Turn a WhatsApp chat or group export (.txt or .zip, Hebrew or English) into a Wrapped-style dashboard with statistics, awards, a message race, heatmaps, per-member cards and fun facts. Use this whenever the user uploads or mentions a WhatsApp export, a chat file, a ".zip" or ".txt" that looks like a chat, or asks for group or chat stats, "סיכום", "סטטיסטיקות", "וואטסאפ", "wrapped", or a dashboard about a conversation, even if they do not say WhatsApp. When a chat file is attached, run the workflow straight away without asking questions first.
 ---
 
 # WhatsApp Group Wrapped
@@ -9,7 +9,7 @@ Builds a single self-contained HTML dashboard from a WhatsApp chat export. The u
 
 ## Workflow
 
-1. **Get the export.** Ask the user for the chat file (WhatsApp → group → Export chat → *Without media*). A `.txt` or the `.zip` both work. If they have none, `scripts/make_sample_chat.py` makes a fake Hebrew chat for a demo.
+1. **Get the export.** Uploaded files usually sit in `/root/.claude/uploads/<session>/` (check `.saved-uploads.jsonl` for the real name). Run the workflow on the file straight away. Only ask when there is no file at all, and then tell the user how to export: WhatsApp → group or chat → Export chat → *Without media*. A `.txt` or the `.zip` both work. Several exports of the same chat can be given together and are merged. If there is no file, `scripts/make_sample_chat.py` makes a fake chat for a demo, and it must be labelled as fake.
 2. **Analyze** (numbers only; message text is never stored):
    ```bash
    python scripts/analyze_chat.py chat.txt -o stats.json --title "Group name"
