@@ -5,11 +5,12 @@
 #   (no flag): full render, mix at -14 LUFS (two-pass, linear), encode, then frame/sound QA into <workdir>/qa/.
 set -euo pipefail
 W="$1"; MODE="${2:-full}"; D="$(cd "$(dirname "$0")" && pwd)"
-cp "$D"/{comp.html,render.cjs,score.py,layout.py,tts.py,script.json,mix.py,qa.py,srt.py} "$W"/
+cp "$D"/{comp.html,render.cjs,score.py,layout.py,tts.py,script.json,mix.py,qa.py,srt.py,overlap.cjs} "$W"/
 python3 "$W/layout.py" "$W"
 python3 "$W/score.py" "$W"
 python3 "$W/mix.py" "$W"
 python3 "$W/srt.py" "$W"
+node "$W/overlap.cjs" "$W"   # fails if the caption covers a chip or seal
 FPS=30
 if [ "$MODE" = draft ]; then
   # busiest 15 s = the window with the most spoken words
