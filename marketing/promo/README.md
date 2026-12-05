@@ -7,7 +7,10 @@ Everything here is reproducible; no stock footage or licensed music.
 3. `layout.py <work>` trims each line, deepens the voice slightly (pitch 0.95, warmth EQ, compression), places the lines on the timeline and writes `timeline.json` + `voice.wav`.
 4. `comp.html` is the motion design: a deterministic `render(t)` (3D phones, kinetic type, transitions, particles, grain, word-synced captions). `render.cjs <work> 30` renders every frame with Playwright.
 5. `score.py <work>` synthesizes the original score and sound design (`music.wav`, `sfx.wav`).
-6. Mix (voice, ducked music, SFX, loudness -14 LUFS) and encode with ffmpeg; see the commands in the session log or `make-video.sh`.
+6. `mix.py <work>` mixes voice, ducked music (11 dB under speech) and SFX (highpassed at 200 Hz, peaks 23 dB under speech) to -14 LUFS / -1 dBTP with a two-pass linear loudnorm, then measures the result and fails if it is off.
+   `make-video.sh <work> draft` renders the busiest 15 s at 540x960 with sound (`draft.mp4`): approve the look there, keep fix rounds at draft size, and run `make-video.sh <work>` for the full render only at the end.
+   `qa.py <work>` (run by the full build) writes `qa/moments.jpg` (a frame at every caption change and scene start), `qa/strip-*.jpg` (a frame every 0.1 s around every scene change) and `qa/report.json` (black frames, freezes, loudness). Look at the sheets.
+   Captions stay in the Instagram safe zone (x 140-940, above y 1570) and are at most 18 characters.
 
 Voice licensing note: the free Edge read-aloud endpoint is meant for personal use. For paid ads, re-voice the same script with Azure Speech (same voice, commercial licence) or a human narrator; the timeline adapts automatically.
 

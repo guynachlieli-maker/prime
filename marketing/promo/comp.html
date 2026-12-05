@@ -39,7 +39,8 @@
     background: linear-gradient(135deg, #9c7a32, #d8b45e 35%, #f6e2a6 52%, #d1a94f 72%, #8f6c27); box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.4); }
   .chip.dark { background: rgba(20,17,12,.88); color: #f3dc9a; border: 2px solid rgba(216,180,94,.6); }
   .counter { font-family: 'Frank Ruhl Libre', serif; font-weight: 900; }
-  #caption { position: absolute; left: 70px; right: 70px; top: 1548px; text-align: center; }
+  /* Instagram safe zone: text between x 140-940 and above y 1570 (the app UI covers the sides on tall phones and the bottom) */
+  #caption { position: absolute; left: 140px; right: 140px; bottom: 350px; text-align: center; }
   #caption .cap { display: inline-block; padding: 18px 34px; border-radius: 26px; background: rgba(8,7,5,.72); border: 1.5px solid rgba(216,180,94,.35);
     font-family: 'Heebo'; font-weight: 800; font-size: 58px; line-height: 1.25; color: #fff; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
   #caption .w { display: inline-block; margin: 0 7px; transition: none; }
@@ -431,14 +432,32 @@ TL.lines.forEach((l) => {
   const toks = l.text.split(/\s+/);
   l.words.forEach((w, i) => { if (toks[i] && toks[i].replace(/[.,!?]/g, '') === w.w) w.w = toks[i]; });
 });
-// captions: chunks of up to 4 words (break on punctuation)
+// captions: each phrase (up to a punctuation mark) is split into as few chunks as fit 4 words / 18 characters,
+// balanced so a short tail word is not left alone ("כל מספר / מבוסס מחקר," rather than "כל מספר מבוסס / מחקר,")
+const CAP_WORDS = 4, CAP_CHARS = 18;
+const capLen = (ws) => ws.map((x) => x.w).join(' ').length;
+function splitPhrase(ws) {
+  let n = 0, cur = [];
+  ws.forEach((w) => { if (cur.length && (cur.length >= CAP_WORDS || capLen([...cur, w]) > CAP_CHARS)) { n++; cur = []; } cur.push(w); });
+  n++;
+  const best = (i, k) => { // [max length, parts] for ws[i..] in k parts
+    if (k === 1) return ws.length - i <= CAP_WORDS ? [capLen(ws.slice(i)), [ws.slice(i)]] : [Infinity, []];
+    let r = [Infinity, []];
+    for (let j = i + 1; j <= Math.min(i + CAP_WORDS, ws.length - k + 1); j++) {
+      const [m, parts] = best(j, k - 1), v = Math.max(capLen(ws.slice(i, j)), m);
+      if (v < r[0]) r = [v, [ws.slice(i, j), ...parts]];
+    }
+    return r;
+  };
+  return best(0, n)[1];
+}
 const chunks = [];
 TL.lines.forEach((l) => {
-  let cur = [];
-  l.words.forEach((w, i) => {
-    cur.push(w);
-    const end = /[.,!?]$/.test(w.w) || cur.length >= 4 || i === l.words.length - 1;
-    if (end) { chunks.push({ words: cur, a: cur[0].t - 0.06, b: (l.words[i + 1]?.t ?? l.end) - 0.02 }); cur = []; }
+  const phrases = []; let cur = [];
+  l.words.forEach((w, i) => { cur.push(w); if (/[.,!?]$/.test(w.w) || i === l.words.length - 1) { phrases.push(cur); cur = []; } });
+  phrases.flatMap(splitPhrase).forEach((c) => {
+    const i = l.words.indexOf(c[c.length - 1]);
+    chunks.push({ words: c, a: c[0].t - 0.06, b: (l.words[i + 1]?.t ?? l.end) - 0.02 });
   });
 });
 const capEl = document.getElementById('caption');
