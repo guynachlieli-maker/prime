@@ -1,0 +1,4 @@
+node_modules/
+lab/*/[0-9]*.png
+lab/*/report.json
+lab/serve.log

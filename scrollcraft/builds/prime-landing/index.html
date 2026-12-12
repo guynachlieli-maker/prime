@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PRIME · תזונה ואימון, מחושבים מהמספרים שלך</title>
+<meta name="description" content="PRIME בונה תפריט ותכנית אימון מהמספרים שלך, מסביר כל מספר, ומראה שבוע אחרי שבוע לאן זה מוביל. בקצב בטוח.">
+<meta name="theme-color" content="#0b0a08">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="scrollcraft.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+
+<div class="sc-grain" aria-hidden="true"></div>
+
+<main id="top">
+  <!--
+    One held split for the whole page (grammar: split stage). The divider is the
+    chrome. Every number on the "goal" side is computed in the browser by PRIME's
+    own engine (prime-engine.js, bundled from src/engine) and recomputed when the
+    visitor enters their own numbers.
+  -->
+  <section class="act" data-sc-act="pin" data-sc-span="9" aria-labelledby="h1">
+    <div data-sc-stage class="split" id="split" data-sc-verify-state="">
+
+      <!-- ===================== TODAY (inline-start: right in RTL) ===================== -->
+      <div class="side side--today" aria-hidden="false">
+        <div class="ground ground--today" aria-hidden="true"></div>
+
+        <div class="scene scene--today" aria-hidden="true">
+          <svg class="plane plane--far" viewBox="0 0 1800 260" preserveAspectRatio="xMidYMax slice"><g class="floorgrid"></g></svg>
+          <div class="plane plane--beam"></div>
+          <div class="plane plane--fig">
+            <svg class="fig" viewBox="0 0 200 420">
+              <ellipse class="fig__pad" cx="100" cy="402" rx="62" ry="10"/>
+              <ellipse class="fig__ring" cx="100" cy="402" rx="44" ry="6"/>
+              <g class="fig__body"><circle cx="100" cy="30" r="21"/><path data-p="body"/><path data-p="arm0"/><path data-p="arm1"/></g>
+            </svg>
+          </div>
+          <svg class="plane plane--near" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice"><g class="motes"></g></svg>
+        </div>
+
+        <div class="copy copy--today">
+          <!-- hero -->
+          <p class="cap" data-sc-cue="0 0.115 0 0.3"><span data-k="todayCap">היום · 78 ק״ג</span></p>
+
+          <!-- guess side -->
+          <ol class="ledger ledger--q" data-sc-cue="0.10 0.335 0.1 0.12">
+            <li data-sc-cue="0.11 0.335 0.03 0.1"><span class="q">כמה לאכול ביום?</span></li>
+            <li data-sc-cue="0.155 0.335 0.04 0.13"><span class="q">כמה חלבון?</span></li>
+            <li data-sc-cue="0.20 0.335 0.05 0.17"><span class="q">כמה מהר זה בטוח?</span></li>
+          </ol>
+
+          <!-- nutrition -->
+          <div class="facts" data-sc-cue="0.33 0.505 0.12 0.14">
+            <h2 class="facts__h">תזונה</h2>
+            <dl>
+              <div><dt><span data-sc-count="0 4,509" data-sc-count-at="0.345 0.40">4,509</span></dt><dd>מזונות ממאגר התזונה הלאומי של משרד הבריאות, עם יחידות המידה הרשמיות.</dd></div>
+              <div><dt><span data-sc-count="0 67,624" data-sc-count-at="0.37 0.43">67,624</span></dt><dd>ברקודים של מוצרים מ-9 רשתות. סורקים ורושמים.</dd></div>
+              <div><dt class="dt--word">צילום</dt><dd>מצלמים את הצלחת ומקבלים טווח קלוריות, עם שאלת הבהרה אחת כשצריך.</dd></div>
+            </dl>
+          </div>
+
+          <!-- the week dial: today holds still -->
+          <div class="stat stat--today" data-sc-cue="0.53 0.935 0.08 0.06">
+            <p class="stat__w"><span data-k="todayKg">78</span> <small>ק״ג</small></p>
+            <p class="stat__s"><span data-k="todayBf">36.8</span>% שומן (הערכה)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== GOAL (inline-end: left in RTL) ===================== -->
+      <div class="side side--goal">
+        <div class="ground ground--goal" aria-hidden="true"></div>
+
+        <div class="scene scene--goal" aria-hidden="true">
+          <svg class="plane plane--far" viewBox="0 0 1800 260" preserveAspectRatio="xMidYMax slice"><g class="floorgrid"></g></svg>
+          <div class="plane plane--beam"></div>
+          <div class="plane plane--fig">
+            <svg class="fig" viewBox="0 0 200 420">
+              <ellipse class="fig__pad" cx="100" cy="402" rx="62" ry="10"/>
+              <ellipse class="fig__ring" cx="100" cy="402" rx="44" ry="6"/>
+              <g class="fig__body"><circle cx="100" cy="30" r="21"/><path data-p="body"/><path data-p="arm0"/><path data-p="arm1"/></g>
+              <g class="fig__trace"><path data-t="body"/><path data-t="arm0"/><path data-t="arm1"/></g>
+            </svg>
+          </div>
+          <svg class="plane plane--near" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice"><g class="motes"></g></svg>
+        </div>
+
+        <div class="copy copy--goal">
+          <p class="cap" data-sc-cue="0 0.115 0 0.3"><span data-k="goalCap">היעד · 68 ק״ג</span></p>
+
+          <!-- calculated side: each answer wipes in beside its question -->
+          <ol class="ledger ledger--a" data-sc-cue="0.10 0.335 0.1 0.12">
+            <li><div data-sc-reveal="left" data-sc-reveal-at="0.125 0.16">
+              <p class="a"><span data-k="kcal">1,650</span> <small>קק״ל ביום</small></p>
+              <p class="why" data-k="kcalWhy">הוצאה יומית של 2,294 קק״ל (Mifflin-St Jeor כפול רמת הפעילות), פחות הגירעון לקצב שנבחר.</p>
+            </div></li>
+            <li><div data-sc-reveal="left" data-sc-reveal-at="0.17 0.205">
+              <p class="a"><span data-k="protein">156</span> <small>גרם חלבון</small></p>
+              <p class="why" data-k="proteinWhy">2 גרם לכל ק״ג משקל גוף. בתוך הטווח שממליצה עמדת ISSN למתאמנים.</p>
+            </div></li>
+            <li><div data-sc-reveal="left" data-sc-reveal-at="0.215 0.25">
+              <p class="a"><span data-k="weekly">0.59</span> <small>ק״ג בשבוע</small></p>
+              <p class="why" data-k="weeklyWhy">0.75% ממשקל הגוף. התקרה הבטוחה היא 1%, ומתחתיה שומרים על השריר.</p>
+            </div></li>
+          </ol>
+
+          <!-- training -->
+          <div class="facts" data-sc-cue="0.33 0.505 0.12 0.14">
+            <h2 class="facts__h">אימון</h2>
+            <dl>
+              <div><dt><span data-sc-count="0 876" data-sc-count-at="0.355 0.41">876</span></dt><dd>תרגילים, כל אחד עם הוראות בעברית ומפת שרירים.</dd></div>
+              <div><dt><span data-sc-count="0 8" data-sc-count-at="0.38 0.43">8</span></dt><dd>תכניות. אחת מומלצת לפי השאלון, ועוד שתי חלופות.</dd></div>
+              <div><dt class="dt--word">יחד</dt><dd>ביום אימון התפריט זז: יותר פחמימה לפני, יותר חלבון אחרי.</dd></div>
+            </dl>
+          </div>
+
+          <!-- the quiet act before the peak (authored silence) -->
+          <p class="hush" data-sc-cue="0.505 0.575 0.28 0.28">לא מהר יותר מ-1% ממשקל הגוף בשבוע.<br><span>כשהיעד מהיר מדי, PRIME מאט ואומר מתי תגיעו.</span></p>
+
+          <!-- the week dial: the goal is built week by week -->
+          <div class="stat stat--goal" data-sc-cue="0.575 0.885 0.08 0.08">
+            <p class="stat__w"><span data-k="weekKg">78</span> <small>ק״ג</small></p>
+            <p class="stat__s"><span data-k="weekBf">36.8</span>% שומן · <span data-k="weekLean">49.3</span> ק״ג מסה רזה</p>
+            <p class="stat__you" data-sc-cue="0.80 0.885 0.25 0.25">ככה נראה היעד שלך. בעוד <span data-k="weeksB">18</span> שבועות.</p>
+          </div>
+
+          <!-- close: today is gone; the goal and one action -->
+          <div class="close" data-sc-cue="0.915 1 0.12 0">
+            <h2 class="close__h" data-k="closeH">התכנית ל-68 ק״ג כבר מחושבת. חסרים רק המספרים שלך.</h2>
+            <a class="cta cta--close" href="https://guynachlieli-maker.github.io/prime/">לבנות את התכנית שלי</a>
+            <p class="close__fine">רץ בדפדפן. הנתונים נשמרים רק במכשיר שלך.</p>
+          </div>
+          <p class="foot" data-sc-cue="0.93 1 0.1 0">PRIME אינו תחליף לייעוץ רפואי. נתוני המזון: משרד הבריאות, מאגר התזונה הלאומי (data.gov.il). ברקודים: קובצי שקיפות המחירים של הרשתות.</p>
+        </div>
+      </div>
+
+      <!-- headline across the line: "from today | to the goal" -->
+      <div class="hero" data-sc-cue="0 0.10 0 0.35">
+        <h1 id="h1" class="hero__h"><span class="hero__a">מהיום</span> <span class="hero__b">ליעד.</span></h1>
+        <p class="hero__sub">PRIME מחשב תפריט ותכנית אימון מהמספרים שלך, ומראה לאן הם מובילים, שבוע אחרי שבוע.</p>
+      </div>
+
+      <!-- ===================== THE DIVIDER: the page's only chrome ===================== -->
+      <div class="divider" id="divider">
+        <div class="divider__line" aria-hidden="true"></div>
+        <a class="mark" href="#top" aria-label="PRIME, לראש העמוד">PRIME</a>
+
+        <div class="labels" aria-hidden="true">
+          <p class="lab" data-sc-cue="0.10 0.335 0.1 0.12"><span>ניחוש</span><span>חישוב</span></p>
+          <p class="lab" data-sc-cue="0.33 0.505 0.12 0.14"><span>מה אוכלים</span><span>איך מתאמנים</span></p>
+          <p class="lab" data-sc-cue="0.505 0.885 0.08 0.08"><span>היום</span><span data-k="weekLab">שבוע 0</span></p>
+        </div>
+
+        <div class="dial" data-sc-cue="0.53 0.885 0.08 0.08">
+          <svg class="dial__ticks" viewBox="0 0 24 300" preserveAspectRatio="none" aria-hidden="true"><g></g></svg>
+          <p class="dial__read" aria-live="off"><span>שבוע</span> <b data-k="week">0</b></p>
+          <p class="dial__date" data-k="weekDate"></p>
+        </div>
+
+      </div>
+
+      <div class="dfoot">
+          <p class="sample" data-k="sample" data-sc-cue="0.10 0.885 0.06 0.06">דוגמה: אישה, 34, 165 ס״מ, 78 ק״ג, יעד 68</p>
+          <button class="mine" type="button" id="mine" hidden data-sc-cue="0.10 0.885 0.06 0.06">המספרים שלי</button>
+          <a class="cta cta--bar" href="https://guynachlieli-maker.github.io/prime/" data-sc-cue="0 0.90 0 0.04">לבנות את התכנית שלי</a>
+        </div>
+
+    </div>
+  </section>
+</main>
+
+<!-- Your numbers: recomputes the whole page locally. method="dialog": nothing is ever sent. -->
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-h">
+  <form method="dialog" id="mineForm" novalidate>
+    <h2 id="sheet-h">המספרים שלי</h2>
+    <p class="sheet__note">החישוב רץ כאן, בדפדפן. שום דבר לא נשלח.</p>
+    <fieldset class="seg">
+      <legend>מין</legend>
+      <label><input type="radio" name="sex" value="female" checked> אישה</label>
+      <label><input type="radio" name="sex" value="male"> גבר</label>
+    </fieldset>
+    <div class="grid">
+      <label>גיל<input name="age" inputmode="numeric" value="34" required></label>
+      <label>גובה (ס״מ)<input name="height" inputmode="numeric" value="165" required></label>
+      <label>משקל היום (ק״ג)<input name="weight" inputmode="decimal" value="78" required></label>
+      <label>משקל יעד (ק״ג)<input name="target" inputmode="decimal" value="68" required></label>
+    </div>
+    <label class="sel">רמת פעילות
+      <select name="activity">
+        <option value="sedentary">יושבני</option>
+        <option value="light">קל (1-3 אימונים בשבוע)</option>
+        <option value="moderate" selected>בינוני (3-5 אימונים בשבוע)</option>
+        <option value="very">גבוה (6-7 אימונים בשבוע)</option>
+        <option value="extra">גבוה מאוד</option>
+      </select>
+    </label>
+    <label class="chk"><input type="checkbox" name="strength" checked> אימוני כוח</label>
+    <p class="sheet__err" id="mineErr" role="alert"></p>
+    <div class="sheet__act">
+      <button class="cta" value="go" id="mineGo">לחשב</button>
+      <button class="ghost" value="cancel" formnovalidate>ביטול</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="scrollcraft.js"></script>
+<script src="prime-engine.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
