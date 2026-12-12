@@ -221,8 +221,9 @@
     mine.hidden = false;
     mine.addEventListener('click', function () { err.textContent = ''; sheet.showModal(); });
     form.addEventListener('submit', function (e) {
+      e.preventDefault();
       var submitter = e.submitter;
-      if (submitter && submitter.value === 'cancel') return;
+      if (submitter && submitter.value === 'cancel') { sheet.close(); return; }
       var f = new FormData(form);
       var next = {
         sex: f.get('sex') === 'male' ? 'male' : 'female',
@@ -248,6 +249,7 @@
       }
       input = next;
       M = cand;
+      sheet.close();
       renderCopy();
       lastShape = -2; lastWeek = -1;
     });

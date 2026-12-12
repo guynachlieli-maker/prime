@@ -18,7 +18,7 @@
   --line:       color-mix(in oklab, var(--sc-accent) 70%, transparent);
 }
 
-html { scroll-behavior: auto; }
+html { scroll-behavior: auto; color-scheme: dark; }
 body { line-height: 1.6; letter-spacing: 0; }
 .sc-grain { z-index: 40; }
 
