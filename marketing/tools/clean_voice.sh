@@ -19,7 +19,8 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 ffmpeg -v error -y -i "$in" -vn -ac 1 -ar 48000 -c:a pcm_s16le "$tmp/voice.wav"
 "$bin" --compensate-delay --atten-lim-db "$atten" -o "$tmp/out" "$tmp/voice.wav" >/dev/null 2>&1
 
-if ffprobe -v error -select_streams v:0 -show_entries stream=codec_type -of csv=p=0 "$in" | grep -q video; then
+case "${out##*.}" in wav|mp3|m4a|aac|flac|ogg) audio_only=1 ;; *) audio_only=0 ;; esac
+if [ "$audio_only" = 0 ] && ffprobe -v error -select_streams v:0 -show_entries stream=codec_type -of csv=p=0 "$in" | grep -q video; then
   ffmpeg -v error -y -i "$in" -i "$tmp/out/voice.wav" -map 0:v -map 1:a -c:v copy \
     -c:a aac -b:a 192k -shortest -movflags +faststart "$out"
 else
