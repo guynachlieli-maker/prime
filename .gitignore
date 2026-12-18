@@ -3,3 +3,5 @@ dist
 *.tsbuildinfo
 prime-source.zip
 marketing/out/
+__pycache__/
+*.pyc
