@@ -1,6 +1,7 @@
 {
   "env": {
     "FFMPEG_SKILL_ASR_MODEL": "ivrit-ai/whisper-large-v3-turbo-ct2",
-    "HF_HUB_DISABLE_XET": "1"
+    "HF_HUB_DISABLE_XET": "1",
+    "CHROME_PATH": "/opt/pw-browsers/chromium"
   }
 }
