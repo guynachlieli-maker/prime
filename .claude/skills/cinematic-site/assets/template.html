@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- SWAP markers show what changes per business. Everything else is the engine: leave it alone. -->
+<title>עשן, המבורגר על האש</title>
+<meta name="claude:search" content="Hebrew burger restaurant landing page. A 3D burger sits inside a huge thin serif headline, comes apart into its layers as the page scrolls and stacks back together, then four burgers can be compared, picked and added to a demo order. Deep green ground, cream text, mustard accent, glass cards in a bento grid.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ארבעה המבורגרים, אש אחת.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Hebrew:wght@100..500&display=swap">
+<style>
+/* SWAP 1: three colours only, taken from the subject. Every other tone on the page is a mix of them. */
+:root{
+  --deep:#10211a;    /* ground */
+  --light:#f7ecd6;   /* text, and the ground of the inverted bands */
+  --accent:#f2b63c;  /* buttons, hairlines, selected state */
+  --soft:color-mix(in srgb,var(--light) 78%,var(--deep));
+  --line:color-mix(in srgb,var(--light) 24%,transparent);
+  --gut:max(5vw,20px);
+}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--deep)}
+body{margin:0;color-scheme:dark;background:var(--deep);color:var(--light);font:400 17px/1.65 "Noto Serif Hebrew","Frank Ruhl Libre",David,serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,dl,dd,figure{margin:0}
+h2{font-weight:200;font-size:clamp(38px,5.6vw,84px);line-height:1.08;text-wrap:balance}
+h3{font-weight:300;font-size:clamp(24px,2.2vw,34px);line-height:1.2}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+nav a,.bag,footer a{display:inline-flex;align-items:center;min-height:44px}
+nav a:hover,.bag:hover,footer a:hover{color:var(--accent)}
+
+/* Magnetic button */
+.buy{--x:0px;--y:0px;display:inline-grid;place-items:center;min-height:64px;padding:0 44px;border-radius:99px;background:var(--accent);color:var(--deep);font-weight:500;font-size:18px;transform:translate3d(var(--x),var(--y),0);transition:background .3s}
+.buy span{transform:translate3d(calc(var(--x)*.35),calc(var(--y)*.35),0)}
+.buy:hover{background:var(--light)}
+
+/* The film: one sticky canvas behind the hero and the exploded story */
+.film{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;margin-bottom:-100vh;margin-bottom:-100svh;z-index:1;pointer-events:none;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.stage canvas,.shot canvas{opacity:0;transition:opacity .9s}
+.ready .stage canvas,.ready .shot canvas{opacity:1}
+.tag{position:absolute;top:0;left:0;font-size:15px;line-height:1.2;white-space:nowrap;opacity:0;padding-bottom:26px;will-change:transform,opacity}
+.tag::after{content:"";position:absolute;bottom:0;left:50%;height:20px;border-left:1px solid var(--accent)}
+.tag.side{padding:0 22px 0 0}
+.tag.side::after{height:0;width:16px;top:50%;left:auto;right:0;border:0;border-top:1px solid var(--accent)}
+
+/* Full bleed hero. The h1 is fitted to the screen width by fitTitle() */
+.hero{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden;background:radial-gradient(ellipse 60% 62% at 50% 46%,color-mix(in srgb,var(--accent) 27%,var(--deep)),var(--deep))}
+.hero::after{content:"";position:absolute;inset:auto 0 0;height:35%;background:linear-gradient(transparent,var(--deep))}
+.hero h1{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 1.4vw 5vh;font-weight:100;font-size:22vw;line-height:.8;white-space:nowrap}
+.top,.foot{position:absolute;inset-inline:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:24px;padding-inline:var(--gut)}
+.top{top:0;padding-top:18px}
+.logo{font-size:27px;font-weight:300}
+.top .bag{margin-inline-start:auto}
+nav{display:flex;gap:34px}
+.main{margin-inline-start:28px}
+.foot{bottom:0;padding-bottom:max(34px,4vh);align-items:end}
+.foot p{max-width:16em;font-size:18px}
+
+/* Sticky + Exploded view */
+.story{position:relative;padding-bottom:60vh}
+.step{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:20px;width:min(36vw,520px);margin-inline-start:var(--gut)}
+.step p{max-width:30em;color:var(--soft);font-size:18px}
+.step h2{font-size:clamp(36px,4.6vw,68px)}
+
+/* Parallax */
+.motif{position:relative;z-index:3;height:135vh;min-height:760px;overflow:hidden;background:var(--light);color:var(--deep)}
+.motif svg{position:absolute;overflow:visible;will-change:transform}
+.motif>div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:26px;padding-inline:var(--gut);will-change:transform}
+.motif h2{font-size:clamp(50px,10.5vw,176px);font-weight:100;line-height:.98;max-width:7em}
+.motif p{max-width:27em;font-size:19px}
+
+/* Bento + Glassmorphism */
+.shop{position:relative;z-index:3;overflow:hidden;background:var(--deep);padding:clamp(80px,11vw,170px) var(--gut)}
+.bento>svg{position:absolute;width:min(100vw,1040px);top:-10px;left:50%;transform:translateX(-56%)}
+.shop header{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px 60px;margin-bottom:clamp(34px,4vw,64px)}
+.shop header p{max-width:25em;color:var(--soft)}
+.bento{position:relative;display:grid;gap:14px;max-width:1400px;margin:auto;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(270px,20vw);grid-template-areas:"a a b c" "a a b d" "e f f g"}
+.card{position:relative;overflow:hidden;text-align:start;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:24px;border-radius:26px;border:1px solid var(--line);background:color-mix(in srgb,var(--deep) 58%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);transition:border-color .3s}
+button.card:hover,.card[aria-pressed=true]{border-color:var(--accent)}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.card:hover img{transform:scale(1.045)}
+.card>*:not(img){position:relative}
+.card small{font-size:16px;color:var(--soft)}
+.card b{font-weight:100;font-size:clamp(60px,6.6vw,104px);line-height:1;font-variant-numeric:tabular-nums}
+.wide{flex-direction:row;align-items:end;justify-content:space-between;gap:24px}
+.wide small{max-width:14em}
+
+/* Order */
+.order{position:relative;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;min-height:100vh;background:radial-gradient(ellipse 48% 60% at 27% 50%,color-mix(in srgb,var(--accent) 22%,var(--deep)),var(--deep));padding-inline-start:var(--gut)}
+.shot{height:100vh;height:100svh;touch-action:pan-y;cursor:grab}
+.shot:active{cursor:grabbing}
+.pick{display:flex;flex-direction:column;gap:24px;align-items:start;padding-block:60px}
+.pick>p{color:var(--soft);max-width:27em}
+.items{display:flex;flex-wrap:wrap;gap:4px 28px}
+.items button{min-height:44px;border-bottom:1px solid transparent;color:var(--soft)}
+.items button[aria-pressed=true]{border-color:var(--accent);color:var(--light)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);width:min(100%,440px)}
+dt,dd{padding:11px 0;border-top:1px solid var(--line)}
+dt{color:var(--soft)}
+dd{text-align:end}
+
+footer{position:relative;z-index:3;background:var(--light);color:var(--deep);padding:clamp(56px,7vw,110px) var(--gut) 30px;overflow:hidden}
+footer div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px 60px}
+footer p{max-width:24em}
+footer a:hover{color:inherit;text-decoration:underline;text-underline-offset:6px}
+footer nav{flex-wrap:wrap;gap:0 30px}
+footer strong{display:block;font-weight:100;font-size:33vw;line-height:1.02;text-align:center;margin-block:2vw}
+footer small{font-size:14px}
+
+dialog{border:0;padding:clamp(28px,5vw,52px);width:min(520px,calc(100vw - 32px));border-radius:26px;background:var(--light);color:var(--deep)}
+dialog::backdrop{background:color-mix(in srgb,var(--deep) 82%,transparent)}
+dialog h2{font-size:42px}
+dialog ul{list-style:none;margin:22px 0;padding:0}
+dialog li,.sum{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:58px;border-top:1px solid color-mix(in srgb,var(--deep) 25%,transparent)}
+dialog li button{min-height:44px;text-decoration:underline;text-underline-offset:5px}
+dialog li span:first-child{flex:1}
+dialog .buy{margin-top:22px;background:var(--deep);color:var(--light)}
+dialog .buy:hover{background:color-mix(in srgb,var(--deep) 84%,var(--light))}
+.sum[hidden]{display:none}
+
+@media(max-width:820px){
+  nav.main{display:none}
+  .hero h1{align-items:flex-start;padding:13vh 2vw 0}
+  .foot{flex-direction:column;align-items:stretch;gap:18px;padding-block:70px 26px;background:linear-gradient(transparent,color-mix(in srgb,var(--deep) 88%,transparent) 45%)}
+  .foot p{max-width:none;font-size:17px}
+  .buy{width:100%}
+  .step{min-height:62vh;width:auto;margin-inline:var(--gut);justify-content:flex-end;padding-bottom:9vh;gap:10px}
+  .step p{font-size:17px}
+  .tag{font-size:14px}
+  .motif{height:115vh;min-height:680px}
+  .bento{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;grid-template-areas:"a a" "b b" "c d" "e g" "f f"}
+  .card{padding:18px;border-radius:20px;min-height:210px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .card.a,.card.b{min-height:118vw;max-height:560px}
+  .card.c,.card.d{min-height:290px}
+  .bento>svg{width:190vw;top:16%;transform:translateX(-50%)}
+  .card.c img,.card.d img{object-fit:contain;object-position:50% 0}
+  .card.wide{min-height:0}
+  .wide b{flex:none;font-size:56px}
+  .order{grid-template-columns:minmax(0,1fr);padding:0}
+  .shot{order:-1;height:62vh;height:62svh}
+  .pick{padding:10px var(--gut) 70px;align-items:stretch}
+  dl{width:100%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- SWAP 2: all copy below -->
+<main>
+<div class="film" id="film">
+  <div class="stage" id="stage" aria-hidden="true"><canvas id="gl"></canvas></div>
+
+  <section class="hero" id="top">
+    <!-- two short words: the product stands in the gap between them -->
+    <h1 id="title" aria-label="אש חיה"><span>אש</span><span>חיה</span></h1>
+    <div class="top">
+      <a class="logo" href="#top">עשן</a>
+      <nav class="main" aria-label="ראשי"><a href="#inside">השכבות</a><a href="#shop">התפריט</a><a href="#order">להזמנה</a></nav>
+      <button class="bag" type="button" data-bag>הזמנה (<span data-count>0</span>)</button>
+    </div>
+    <div class="foot">
+      <p>המבורגר אחד בכל פעם, על פחמים, מול העיניים.</p>
+      <a class="buy" href="#order" data-magnet><span>להזמנה</span></a>
+    </div>
+  </section>
+
+  <section class="story" id="inside">
+    <div class="step"><h2>שמונה שכבות, ביס אחד</h2><p>גללו לאט. ההמבורגר נפתח מולכם, מהלחמנייה ועד הלחמנייה.</p></div>
+    <div class="step"><h2>הלחמנייה</h2><p>בריוש רך עם שומשום, קלוי בחמאה רק בצד הפנימי, כדי שיחזיק את הרוטב.</p></div>
+    <div class="step"><h2>הירוקים</h2><p>חסה, עגבנייה ובצל נחתכים לפי הזמנה. קר מול חם זה חצי מהטעם.</p></div>
+    <div class="step"><h2>הבשר</h2><p>200 גרם, טחינה גסה, מלח רק רגע לפני האש. הגבינה נמסה עליו בדקה האחרונה.</p></div>
+    <div class="step"><h2>ועכשיו הכול ביחד</h2><p>נערם, נעטף ויוצא אליכם. אוכלים בידיים.</p></div>
+  </section>
+</div>
+
+<section class="motif" id="motif">
+  <div data-speed="-.12"><h2>טרי עד הפרוסה האחרונה</h2><p>הירקות נחתכים אחרי שהזמנתם, לא לפני.</p></div>
+</section>
+
+<section class="shop" id="shop">
+  <header><h2>ארבעה המבורגרים, אש אחת</h2><p>בחרו אחד. את השינויים אומרים לנו בהזמנה.</p></header>
+  <div class="bento" id="bento"></div>
+</section>
+
+<section class="order" id="order">
+  <div class="pick">
+    <h2 id="name"></h2>
+    <p id="about"></p>
+    <div class="items" id="items" role="group" aria-label="בחירת מנה"></div>
+    <dl id="spec"></dl>
+    <button class="buy" id="add" type="button" data-magnet><span id="addText"></span></button>
+  </div>
+  <div class="shot" id="shot" role="img" aria-label="המנה שנבחרה בתלת ממד. אפשר לגרור כדי לסובב"></div>
+</section>
+</main>
+
+<footer>
+  <div>
+    <p>פתוח כל ערב מ-18:00. הזמנות ושאלות: <span dir="ltr">hello@ashan.example</span></p>
+    <nav aria-label="תחתון"><a href="#inside">השכבות</a><a href="#shop">התפריט</a><a href="#order">להזמנה</a><button class="bag" type="button" data-bag>הזמנה (<span data-count>0</span>)</button></nav>
+  </div>
+  <strong aria-hidden="true">עשן</strong>
+  <small>אתר לדוגמה: המותג, המנות, המחירים והנתונים להמחשה.</small>
+</footer>
+
+<dialog id="cart" aria-labelledby="cartTitle">
+  <h2 id="cartTitle">ההזמנה</h2>
+  <ul id="lines"></ul>
+  <div class="sum" id="sum"><span>סך הכול</span><span id="total"></span></div>
+  <p id="cartNote"></p>
+  <button class="buy" id="closeCart" type="button"><span>חזרה לתפריט</span></button>
+</dialog>
+
+<script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+<script type="module">
+/* ---------- SWAP 3: data. `look` is whatever buildProduct().dress() needs ---------- */
+const PAL={deep:'#10211a',light:'#f7ecd6',accent:'#f2b63c'}; // same three as in the CSS
+const ITEMS=[
+  {name:'קלאסי',  price:62,area:'a',about:'קציצה אחת, צ׳דר, חסה, עגבנייה, בצל ורוטב הבית.',       look:{on:['sauce','lettuce','tomato','onion','cheese','patty']}},
+  {name:'כפול',   price:84,area:'b',about:'שתי קציצות ושתי שכבות צ׳דר. פחות ירוק, יותר אש.',      look:{on:['sauce','onion','cheese','patty','cheese2','patty2']}},
+  {name:'ירוק',   price:58,area:'c',about:'קציצת עדשים וסלק, הרבה חסה ועגבנייה, בלי גבינה.',       look:{on:['sauce','lettuce','tomato','onion','patty'],patty:'#5a1f22'}},
+  {name:'ערום',   price:54,area:'d',about:'לחמנייה, בשר וגבינה. למי שלא צריך יותר מזה.',          look:{on:['cheese','patty']}},
+];
+const SPEC=[['משקל הקציצה','200 גרם'],['דרגת עשייה','מדיום'],['זמן הכנה','12 דקות'],['תוספת','צ׳יפס בצד']];
+const FACTS=[['e','200','גרם בשר בכל קציצה'],['f','18:00','פותחים את האש. סוגרים כשנגמר הבשר.'],['g','12','דקות מההזמנה לצלחת']];
+const BUY=p=>`להזמנה, ${p}`,NOTE='זה אתר לדוגמה. כאן מתחבר דף התשלום או הוואטסאפ.',EMPTY='עוד לא בחרתם. בחרו מנה והיא תופיע כאן.';
+/* SWAP 4: how it comes apart. axis 'y' = stacks upwards (food, bottle, candle), 'z' = opens front to back (watch, phone, camera).
+   [part name, label, distance travelled along the axis when fully open], front/top first */
+const EXPLODE={axis:'y',layers:[['bunTop','לחמנייה',1.5],['sauce','רוטב',1.02],['lettuce','חסה',.66],['tomato','עגבנייה',.3],['onion','בצל',.0],['cheese','צ׳דר',-.36],['patty','בשר',-.72],['bunBottom','בסיס',-1.15]]};
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const nis=n=>n.toLocaleString('he-IL')+' ₪';
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const mix=(a,b,t)=>a+(b-a)*t;
+const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
+
+/* ---------- Bag and item choice ---------- */
+let current=0,world=null;const bag=new Map();
+$('#bento').innerHTML=ITEMS.map((m,i)=>`<button type="button" class="card ${m.area}" style="grid-area:${m.area}" data-item="${i}" aria-pressed="false"><h3>${m.name}</h3><small>${nis(m.price)}</small></button>`).join('')+
+ FACTS.map(([a,b,t])=>`<div class="card${a==='f'?' wide':''}" style="grid-area:${a}"><b><span dir="ltr">${b}</span></b><small>${t}</small></div>`).join('');
+$('#items').innerHTML=ITEMS.map((m,i)=>`<button type="button" data-item="${i}">${m.name}</button>`).join('');
+$('#spec').innerHTML=SPEC.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+
+function choose(i){
+  current=i;const m=ITEMS[i];
+  $('#name').textContent=m.name;$('#about').textContent=m.about;$('#addText').textContent=BUY(nis(m.price));
+  $$('[data-item]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.item==i));
+  world?.dress(m);
+}
+function drawBag(){
+  let n=0,sum=0;
+  $('#lines').innerHTML=[...bag].map(([i,q])=>{n+=q;sum+=q*ITEMS[i].price;return `<li><span>${ITEMS[i].name}${q>1?` × ${q}`:''}</span><span>${nis(q*ITEMS[i].price)}</span><button type="button" data-drop="${i}" aria-label="הסרת ${ITEMS[i].name}">הסרה</button></li>`}).join('');
+  $('#sum').hidden=!n;$('#total').textContent=nis(sum);
+  $('#cartNote').textContent=n?NOTE:EMPTY;
+  $$('[data-count]').forEach(e=>e.textContent=n);
+}
+const goTo=el=>lenis?lenis.scrollTo(el,{duration:1.6}):el.scrollIntoView({behavior:calm?'auto':'smooth'});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('a[href^="#"],[data-item],[data-drop],[data-bag],#add,#closeCart');if(!t)return;
+  if(t.matches('a')){const el=$(t.getAttribute('href'));if(el){e.preventDefault();goTo(el)}}
+  else if(t.dataset.item){choose(+t.dataset.item);if(t.classList.contains('card'))goTo($('#order'))}
+  else if(t.dataset.drop){bag.delete(+t.dataset.drop);drawBag()}
+  else if(t.id==='closeCart')$('#cart').close();
+  else{if(t.id==='add')bag.set(current,(bag.get(current)||0)+1);drawBag();$('#cart').showModal()}
+});
+$('#cart').addEventListener('click',e=>{if(e.target===e.currentTarget)e.target.close()});
+$('#cart').addEventListener('close',()=>lenis?.start());
+new MutationObserver(()=>$('#cart').open&&lenis?.stop()).observe($('#cart'),{attributes:true,attributeFilter:['open']});
+choose(0);drawBag();
+
+/* ---------- Smooth scroll ---------- */
+let lenis=null;
+const startScroll=()=>{if(!calm&&window.Lenis)lenis=new Lenis({lerp:.1,wheelMultiplier:.95})};
+document.readyState==='complete'?startScroll():addEventListener('load',startScroll);
+
+/* ---------- Parallax. SWAP 5: flat drawings of the subject's own shapes, far to near ---------- */
+const tone=n=>`color-mix(in srgb,var(--accent) ${n}%,var(--light))`;
+const slice=f=>`<circle r="100" fill="${f}"/><circle r="88" fill="none" stroke="var(--light)" stroke-width="2.5"/>`+Array.from({length:6},(_,i)=>`<g transform="rotate(${i*60})"><path d="M0-22C20-34 32-58 23-74C15-84-15-84-23-74C-32-58-20-34 0-22Z" fill="var(--light)"/>${[[-9,-66],[8,-70],[0,-54],[11,-54],[-10,-49]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="2.4" ry="4.4" fill="${f}"/>`).join('')}</g>`).join('');
+const rings=f=>[96,74,53,33].map(r=>`<circle r="${r}" fill="none" stroke="${f}" stroke-width="9"/>`).join('');
+const LAYERS=[ // size in vmin, left %, top %, speed (+ lags, - rushes), rotation, drawing
+  {s:124,x:-14,y:-12,v:.34, w:.04, d:slice(tone(28))},
+  {s:60, x:40, y:56, v:.16, w:-.07,d:rings(tone(62))},
+  {s:40, x:7,  y:60, v:-.3, w:.12, d:slice('var(--accent)')},
+  {s:24, x:33, y:9,  v:-.62,w:-.2, d:rings('var(--deep)')},
+];
+$('#motif').insertAdjacentHTML('afterbegin',LAYERS.map(l=>`<svg viewBox="-110 -110 220 220" aria-hidden="true" data-speed="${l.v}" style="width:${l.s}vmin;height:${l.s}vmin;left:${l.x}%;top:${l.y}%"><g>${l.d}</g></svg>`).join(''));
+const layers=$$('#motif [data-speed]').map((el,i)=>({el,v:+el.dataset.speed,g:el.querySelector('g'),w:LAYERS[i]?.w}));
+
+/* One huge flat shape behind the glass cards. Without it there is nothing to blur and glass looks like grey boxes */
+$('#bento').insertAdjacentHTML('afterbegin',`<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="98" fill="var(--accent)"/><circle r="81" fill="var(--deep)"/><g fill="none" stroke="var(--light)"><circle r="64" stroke-width="3"/><circle r="45" stroke-width="2"/><circle r="28" stroke-width="1.4"/></g></svg>`);
+
+/* ---------- Magnetic button ---------- */
+if(!calm&&matchMedia('(hover:hover) and (pointer:fine)').matches)for(const b of $$('[data-magnet]')){
+  let x=0,y=0,tx=0,ty=0,on=0;
+  const run=()=>{x+=(tx-x)*.16;y+=(ty-y)*.16;b.style.setProperty('--x',x.toFixed(2)+'px');b.style.setProperty('--y',y.toFixed(2)+'px');
+    on=Math.abs(tx-x)+Math.abs(ty-y)>.05?requestAnimationFrame(run):0};
+  addEventListener('pointermove',e=>{
+    const r=b.getBoundingClientRect();if(r.bottom<-150||r.top>innerHeight+150)return;
+    const dx=e.clientX-(r.left+r.width/2-x),dy=e.clientY-(r.top+r.height/2-y);
+    const near=Math.abs(dx)<r.width/2+80&&Math.abs(dy)<r.height/2+80;
+    tx=near?dx*.38:0;ty=near?dy*.38:0;if(!on&&(near||x||y))on=requestAnimationFrame(run);
+  },{passive:true});
+}
+
+/* ---------- 3D engine: renderer, studio light, helpers, exploded view, product stills ---------- */
+async function buildWorld(){
+  const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js');
+  await Promise.race([document.fonts.load('300 40px "Noto Serif Hebrew"','אבג 12'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
+  const canvas=$('#gl'),small=innerWidth<820;
+  const gl=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+  gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.12;
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.1,60);cam.position.z=12;
+
+  /* Studio lighting: softboxes in a dark room, baked once into a reflection map. No shadow maps, so it stays cheap */
+  {
+    const room=new T.Scene();room.background=new T.Color(PAL.deep).lerp(new T.Color(PAL.accent),.22);
+    const box=(w,h,x,y,z,c,p)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(p),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m)};
+    box(7,3,0,7,3,PAL.light,11);box(5,5,1.5,1,11,PAL.light,1.1);box(1.6,8,-7,1,3,PAL.light,7);box(1,8,7,0,1,PAL.accent,8);box(4,2,3,-6,4,PAL.accent,1.6);box(3,3,-3,3,8,PAL.light,4);box(9,.5,0,2.2,-7,PAL.light,6);
+    const g=new T.PMREMGenerator(gl);scene.environment=g.fromScene(room,.035).texture;g.dispose();
+  }
+  const key=new T.DirectionalLight(PAL.light,2.1);key.position.set(-3,5,6);
+  const rim=new T.DirectionalLight(PAL.accent,2.4);rim.position.set(5,-1,-3);scene.add(key,rim);
+
+  /* Helpers passed to buildProduct */
+  const paint=(s,f,srgb)=>{const c=document.createElement('canvas');c.width=c.height=s;f(c.getContext('2d'),s);const t=new T.CanvasTexture(c);t.anisotropy=8;t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;return t};
+  const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  /* lathe: [radius,height] outline spun round the y axis, with crisp small chamfers at every corner */
+  const lathe=(pts,closed=true,seg=small?96:144)=>{
+    const out=[],n=pts.length,m=closed?n:n-1;
+    for(let i=0;i<m;i++){const a=pts[i],b=pts[(i+1)%n];for(const t of [.06,.94])out.push(new T.Vector2(mix(a[0],b[0],t),mix(a[1],b[1],t)))}
+    if(closed)out.push(out[0].clone());return new T.LatheGeometry(out,seg);
+  };
+  const scatter=(geo,mat,n,parent,place)=>{const o=new T.InstancedMesh(geo,mat,n),q=new T.Object3D();for(let i=0;i<n;i++){q.position.set(0,0,0);q.rotation.set(0,0,0);q.scale.setScalar(1);place(q,i);q.updateMatrix();o.setMatrixAt(i,q.matrix)}parent.add(o);return o};
+  const warp=(geo,f)=>{const p=geo.attributes.position,v=new T.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);f(v,i);p.setXYZ(i,v.x,v.y,v.z)}geo.computeVertexNormals();return geo};
+
+  const root=new T.Group();scene.add(root);
+  const {parts,rest,dress,tick}=buildProduct({T,PAL,small,root,paint,mesh,lathe,scatter,warp});
+
+  const ax=EXPLODE.axis;
+  const explode=e=>EXPLODE.layers.forEach(([k,,d],i,l)=>{ // layers leave one after the other, middle ones last
+    const lag=.2*(1-Math.abs(i/(l.length-1)*2-1));parts[k].position[ax]=(rest[k]||0)+d*ease((e-lag)/(1-lag));
+    for(const f of parts[k].userData.with||[])f.position[ax]=(rest[f.name]||0)+d*ease((e-lag)/(1-lag))});
+  const pose=p=>{root.position.set(p.x,p.y,0);root.scale.setScalar(p.s);root.rotation.set(p.rx,p.ry,p.rz)};
+
+  /* Product photos for the cards, taken from the same model: always consistent, no image files */
+  function shoot(){
+    const w=small?520:760;gl.setPixelRatio(1);gl.setSize(w,w,false);cam.aspect=1;cam.updateProjectionMatrix();
+    const H=2*12*Math.tan(Math.PI/15);
+    ITEMS.forEach((m,i)=>{
+      dress(m);explode(0);tick(0,0);
+      pose({x:H*(small?0:[-.09,0,-.1,-.1][i%4]),y:H*[.05,.07,.09,.09][i%4],s:H*(small&&i>1?.3:[.29,.21,.23,.23][i%4]),rx:.24,ry:[-.5,.42,-.32,.3][i%4],rz:[.1,-.07,.06,-.06][i%4]});
+      gl.render(scene,cam);const img=new Image();img.alt='';img.src=canvas.toDataURL('image/webp',.9);
+      $(`.card[data-item="${i}"]`).prepend(img);
+    });
+    dress(ITEMS[current]);
+  }
+  return {T,gl,scene,cam,root,parts,dress,tick,explode,pose,shoot,canvas};
+}
+
+/* ---------- SWAP 7: the product itself. Fits in a radius of about 1, centred on 0.
+   Returns parts (one Group per layer in EXPLODE), rest (closed position of each on the axis),
+   dress(item) to restyle it per item, tick(seconds, dt) for anything that moves on its own ---------- */
+function buildProduct({T,root,small,paint,mesh,lathe,scatter,warp}){
+  const M=o=>new T.MeshStandardMaterial(o),P=o=>new T.MeshPhysicalMaterial(o),rnd=(s=>()=>(s=s*16807%2147483647)/2147483647)(7);
+  const parts={},rest={};
+  for(const k of ['bunTop','sauce','lettuce','tomato','onion','cheese','patty','cheese2','patty2','bunBottom']){root.add(parts[k]=new T.Group());parts[k].name=k}
+  parts.patty.userData.with=[parts.cheese2,parts.patty2]; // extra layers travel with their neighbour
+
+  const grain=paint(256,(c,s)=>{c.fillStyle='#808080';c.fillRect(0,0,s,s);for(let i=0;i<5200;i++){const v=70+rnd()*130|0;c.fillStyle=`rgb(${v},${v},${v})`;c.beginPath();c.arc(rnd()*s,rnd()*s,.6+rnd()*2.6,0,7);c.fill()}});grain.repeat.set(5,2);
+  /* bread: baked colour comes from the height, as vertex colours */
+  const bake=(geo,lo,hi)=>{const p=geo.attributes.position,c=[],a=new T.Color('#e9bd7c'),b=new T.Color('#a9540f'),q=new T.Color();for(let i=0;i<p.count;i++){q.copy(a).lerp(b,ease((p.getY(i)-lo)/(hi-lo)));c.push(q.r,q.g,q.b)}geo.setAttribute('color',new T.Float32BufferAttribute(c,3));return geo};
+  const crust=P({vertexColors:true,roughness:.42,clearcoat:.55,clearcoatRoughness:.32,bumpMap:grain,bumpScale:.25}),crumb=M({color:'#f1d9a8',roughness:.95,bumpMap:grain,bumpScale:2});
+  const dome=[[.0001,.66]];for(let i=1;i<=26;i++){const a=i/26*Math.PI/2;dome.push([Math.pow(Math.sin(a),.82)*1.03,Math.cos(a)*.6+.06])}dome.push([1.0,0],[.95,-.03]);
+  mesh(bake(new T.LatheGeometry(dome.map(p=>new T.Vector2(...p)).reverse(),small?72:110),-.02,.42),crust,parts.bunTop);
+  mesh(new T.CircleGeometry(.96,64).rotateX(Math.PI/2),crumb,parts.bunTop,0,-.028);
+  scatter(new T.SphereGeometry(.034,10,8).scale(1,.5,1.7),M({color:'#f6e6bf',roughness:.5}),small?90:130,parts.bunTop,(q,i)=>{
+    const a=i*2.39996,r=Math.sqrt((i+.5)/(small?90:130))*.8+(rnd()-.5)*.05,t=Math.asin(Math.min(1,Math.pow(r/1.03,1/.82)));
+    q.position.set(Math.cos(a)*r,Math.cos(t)*.6+.066,Math.sin(a)*r);q.lookAt(q.position.x*2.2,q.position.y+.9,q.position.z*2.2);q.rotateX(Math.PI/2);q.rotateY(rnd()*6)});
+  const base=[[.0001,-.15],[.8,-.15],[.93,-.12],[1.0,-.03],[1.0,.06],[.96,.13],[.0001,.13]].map(p=>new T.Vector2(...p));
+  mesh(bake(new T.LatheGeometry(base,small?72:110),.12,-.12),crust,parts.bunBottom);mesh(new T.CircleGeometry(.95,64).rotateX(-Math.PI/2),crumb,parts.bunBottom,0,.133);
+
+  const wob=(a,k)=>Math.sin(a*3+k)*.5+Math.sin(a*5-k*2)*.3+Math.sin(a*11+k)*.2;
+  const sauce=P({color:'#d9821b',roughness:.16,clearcoat:1});
+  mesh(warp(new T.SphereGeometry(1,72,20).scale(.92,.045,.92),v=>{const a=Math.atan2(v.z,v.x),k=1+wob(a,1)*.06;v.x*=k;v.z*=k}),sauce,parts.sauce);
+
+  /* lettuce: polar sheets that ruffle towards the rim */
+  const leaf=M({color:'#6fae2e',roughness:.5,side:T.DoubleSide,vertexColors:true});
+  for(const [k,rot,y] of [[1,0,0],[2.3,1.1,.035]]){
+    const g=new T.RingGeometry(.02,1,small?140:220,14).rotateX(-Math.PI/2),c=[];
+    warp(g,v=>{const r=Math.hypot(v.x,v.z),a=Math.atan2(v.z,v.x),e=Math.pow(r,5),f=1.13+wob(a,k)*.07;v.x*=f;v.z*=f;v.y=e*(Math.sin(a*17+k)*.055+Math.sin(a*29-k)*.035+Math.sin(a*7)*.04)-e*.07;const w=.55+.65*r*r+Math.sin(a*29-k)*.12*e;c.push(w*1.05,w,w*.8)});
+    g.setAttribute('color',new T.Float32BufferAttribute(c,3));mesh(g,leaf,parts.lettuce,0,y).rotation.y=rot;
+  }
+  /* tomato */
+  const cutTex=paint(512,(c,s)=>{const u=s/2;c.translate(u,u);c.fillStyle='#c9281c';c.fillRect(-u,-u,s,s);c.fillStyle='#e2543a';c.beginPath();c.arc(0,0,u*.9,0,7);c.fill();
+    for(let i=0;i<6;i++){c.save();c.rotate(i*Math.PI/3);c.fillStyle='#b21d14';c.beginPath();c.ellipse(0,-u*.55,u*.2,u*.26,0,0,7);c.fill();c.fillStyle='#f3cf86';for(let j=0;j<7;j++){c.beginPath();c.ellipse((rnd()-.5)*u*.26,-u*(.38+rnd()*.34),u*.022,u*.038,rnd()*3,0,7);c.fill()}c.restore()}},true);
+  const flesh=P({map:cutTex,roughness:.2,clearcoat:.8}),skin=P({color:'#c3200f',roughness:.2,clearcoat:.9});
+  for(let i=0;i<3;i++){const a=i*2.094+.5,o=mesh(new T.CylinderGeometry(.56,.56,.075,56),[skin,flesh,flesh],parts.tomato,Math.cos(a)*.47,i*.012,Math.sin(a)*.47);o.rotation.set(.03,a,.02)}
+  /* onion */
+  const onion=P({color:'#e9d3e2',roughness:.22,clearcoat:.5,transparent:true,opacity:.93}),peel=M({color:'#8b2f6b',roughness:.35});
+  [[0,.1,.62],[.32,-.3,.4],[-.4,-.24,.36],[.1,.42,.3]].forEach(([x,z,r],i)=>{for(const [k,m] of [[1,peel],[.93,onion],[.72,onion]]){const o=mesh(new T.TorusGeometry(r*k,k===1?.022:.032,10,56),m,parts.onion,x,i*.012,z);o.rotation.x=Math.PI/2;o.scale.z=1.1}});
+  /* cheese and patty */
+  const cheeseM=P({color:'#f5a81c',roughness:.34,clearcoat:.35}),meat=P({color:'#4a2413',roughness:.78,clearcoat:.22,clearcoatRoughness:.5,bumpMap:grain,bumpScale:5});
+  const sheet=warp(new T.BoxGeometry(1.86,.035,1.86,34,1,34),v=>{const r=Math.hypot(v.x,v.z),o=Math.max(0,r-.96);v.y-=o*1.05+o*o*1.2;const k=1-o*.45;v.x*=k;v.z*=k});
+  const beef=warp(new T.LatheGeometry([[.0001,-.125],[.5,-.13],[.88,-.12],[1.0,-.06],[1.03,0],[1.0,.07],[.88,.12],[.5,.13],[.0001,.125]].map(p=>new T.Vector2(...p)),small?110:170),v=>{const a=Math.atan2(v.z,v.x),r=Math.hypot(v.x,v.z);const k=1+r*(Math.sin(a*13+v.y*20)*.012+Math.sin(a*31-v.y*34)*.012+wob(a,2)*.02);v.x*=k;v.z*=k;v.y+=r*Math.sin(a*19)*.008});
+  for(const k of ['cheese','cheese2'])mesh(sheet,cheeseM,parts[k]).rotation.y=k==='cheese'?.5:1.1;
+  for(const k of ['patty','patty2'])mesh(beef,meat,parts[k]).scale.set(.93,1,.93);
+
+  /* stack whatever this item contains, so every burger closes tightly */
+  const TH={bunBottom:.28,patty2:.25,cheese2:.045,patty:.25,cheese:.045,onion:.07,tomato:.1,lettuce:.1,sauce:.05,bunTop:.6};
+  const dress=({look})=>{
+    let y=0;for(const k in TH){const on=k.startsWith('bun')||look.on.includes(k);parts[k].visible=on;const half=k==='bunTop'?.04:TH[k]/2;rest[k]=y+half;if(on)y+=TH[k]}
+    for(const k in rest)rest[k]-=y/2;meat.color.set(look.patty||'#4a2413');
+  };
+  return {parts,rest,dress,tick(){}};
+}
+
+/* ---------- One loop for the whole page ---------- */
+$('#stage').insertAdjacentHTML('beforeend',EXPLODE.layers.map(l=>`<span class="tag">${l[1]}</span>`).join(''));
+const tags=$$('.tag'),steps=$$('.step'),stage=$('#stage'),shot=$('#shot'),motifEl=$('#motif');
+let box={},host=null,vw=0,vh=0,cw=0,ch=0,phone=false,dpr=1;
+const now={x:0,y:0,s:1,rx:0,ry:0,rz:0,e:0};let fresh=true;
+const mouse={x:0,y:0},spin={y:0,v:0,on:false,px:0};
+
+/* Fits the headline to the full width and leaves a gap for the product. Works for any two words */
+let gapX=0,titleB=0;
+function fitTitle(){
+  const h=$('#title'),k=[...h.children],pad=vw*(phone?.02:.014)*2;h.style.fontSize='100px';
+  const w=k.reduce((a,e)=>a+e.getBoundingClientRect().width,0),gap=k.length<2?0:phone?vw*.1:Math.min(vw*.3,vh*.52);
+  h.style.fontSize=Math.min((vw-pad-gap)/w*100,vh*(phone?.3:.62))+'px';
+  if(k.length>1){const a=k[0].getBoundingClientRect(),b=k[1].getBoundingClientRect();gapX=((Math.max(a.left,b.left)+Math.min(a.right,b.right))/2-vw/2)/vw}
+  titleB=(k[0].getBoundingClientRect().bottom+scrollY)/vh;
+}
+function measure(){
+  vw=document.documentElement.clientWidth;vh=innerHeight;phone=vw<=820;
+  const top=e=>e.getBoundingClientRect().top+scrollY;
+  box={story:top($('#inside')),storyH:$('#inside').offsetHeight,film:$('#film').offsetHeight,motif:top(motifEl),motifH:motifEl.offsetHeight,order:top($('#order')),shot:top(shot),shotH:shot.offsetHeight,steps:steps.map(s=>[top(s),s.offsetHeight])};
+  fitTitle();if(world)fit();
+}
+function fit(){
+  const h=host||stage;cw=h.clientWidth;ch=h.clientHeight;
+  world.gl.setPixelRatio(dpr);world.gl.setSize(cw,ch,false);world.cam.aspect=cw/ch;world.cam.updateProjectionMatrix();fresh=true;
+}
+function mount(h){if(host!==h){host=h;h.prepend(world.canvas);fit()}}
+
+/* SWAP 6: where the product stands at each point of the scroll. W,H = visible size at the product; s = half the product's size */
+function target(y){
+  const H=2*12*Math.tan(Math.PI/15),W=H*cw/ch,up=EXPLODE.axis==='y';
+  if(host===shot)return {x:0,y:phone?.02*H:0,s:Math.min(H*(phone?.27:.25),W*.3),rx:.2,ry:-.4+spin.y,rz:.04,e:0};
+  const hero=phone?{x:0,y:-.07*H,s:Math.min(.33*W,.18*H),rx:.2,ry:-.34,rz:.07}:{x:gapX*W,y:.03*H,s:Math.min(.225*H,.13*W),rx:.18+mouse.y*.1,ry:-.3+mouse.x*.3,rz:.06};
+  // axis y stays upright and only leans to the camera; axis z turns sideways on desktop and tips over on a phone
+  const open=up?(phone?{x:.1*W,y:.21*H,s:Math.min(.098*H,.24*W),rx:.3,ry:.5,rz:.03}:{x:-.2*W,y:0,s:Math.min(.155*H,.14*W),rx:.27,ry:.6,rz:.03})
+               :(phone?{x:.09*W,y:.2*H,s:Math.min(.115*H,.24*W),rx:-1,ry:-.2,rz:.12}:{x:-.17*W,y:-.01*H,s:Math.min(.122*W,.23*H),rx:-.2,ry:-.95,rz:.05});
+  const shut=phone?{x:0,y:.16*H,s:Math.min(.36*W,.18*H),rx:.18,ry:1.1,rz:-.04}:{x:-.2*W,y:0,s:Math.min(.25*H,.15*W),rx:.18,ry:1.2,rz:-.04};
+  const a=ease((y-box.story+vh)/vh),p=clamp((y-box.story)/(box.storyH-vh)),b=ease((p-.72)/.2),o={};
+  for(const k in hero)o[k]=mix(mix(hero[k],open[k],a),shut[k],b);
+  o.e=clamp((p+.02)/.3)*(1-clamp((p-.7)/.2));
+  return o;
+}
+
+let last=0,slow=0,frames=0,V=null;
+function frame(t){
+  requestAnimationFrame(frame);
+  lenis?.raf(t);
+  const dt=Math.min(.1,(t-last)/1000||.016),raw=t-last;last=t;const y=scrollY;
+
+  if(!calm&&y+vh>box.motif&&y<box.motif+box.motifH){
+    const c=y+vh/2-(box.motif+box.motifH/2);
+    for(const l of layers){l.el.style.transform=`translate3d(0,${(c*l.v).toFixed(1)}px,0)`;if(l.g)l.g.setAttribute('transform',`rotate(${(c*l.w).toFixed(2)})`)}
+  }
+  if(!world)return;
+  const inFilm=y<box.film,inShot=y+vh>box.shot-40&&y<box.shot+box.shotH;
+  if(!inFilm&&!inShot){fresh=true;return} // off screen: draw nothing
+  mount(inShot?shot:stage);
+
+  // adaptive quality: if the frame rate drops below 60, lower resolution, never the motion
+  if(raw<100){slow+=raw;if(++frames===45){const avg=slow/45;if(avg>19.5&&dpr>.85){dpr=Math.max(.85,dpr-.25);fit()}slow=frames=0}}
+
+  if(!spin.on){spin.v*=Math.pow(.05,dt);spin.y+=spin.v*dt}
+  const g=target(y),k=fresh||calm?1:1-Math.exp(-dt*9);fresh=false;
+  for(const q in g)now[q]+=(g[q]-now[q])*k;
+  world.pose(now);world.explode(now.e);world.tick(t/1000,calm?0:dt);
+  world.gl.render(world.scene,world.cam);
+
+  if(inFilm){
+    const show=ease((now.e-.72)/.25);V??=new world.T.Vector3();
+    const side=phone||EXPLODE.axis==='y';
+    tags.forEach((el,i)=>{
+      const part=world.parts[EXPLODE.layers[i][0]];el.classList.toggle('side',side);
+      if(show){part.getWorldPosition(V);const q=1.12*now.s;side?V.x-=q:V.y+=q;V.project(world.cam);
+        const px=(V.x+1)/2*cw,py=(1-V.y)/2*ch;el.style.transform=`translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) translate(${side?'-100%,-50%':'-50%,-100%'})`}
+      el.style.opacity=part.visible?show:0});
+    if(phone)steps.forEach((s,i)=>{const [t0,h]=box.steps[i],b=(t0+h-y)/vh;s.style.opacity=clamp((b-.68)/.16)});
+  }
+}
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouse.x=e.clientX/vw*2-1;mouse.y=e.clientY/vh*2-1}},{passive:true});
+shot.addEventListener('pointerdown',e=>{spin.on=true;spin.px=e.clientX;spin.v=0;shot.setPointerCapture(e.pointerId)});
+shot.addEventListener('pointermove',e=>{if(spin.on){const d=(e.clientX-spin.px)*.009;spin.px=e.clientX;spin.y+=d;spin.v=d*50}});
+for(const n of ['pointerup','pointercancel'])shot.addEventListener(n,()=>spin.on=false);
+
+measure();requestAnimationFrame(frame);
+let lastW=innerWidth,timer=0;
+addEventListener('resize',()=>{if(phone&&innerWidth===lastW)return;lastW=innerWidth;clearTimeout(timer);timer=setTimeout(measure,120)});
+addEventListener('load',measure);document.fonts.ready.then(measure);
+buildWorld().then(w=>{
+  w.shoot();world=w;dpr=Math.min(devicePixelRatio,phone?1.75:2);host=stage;measure();
+  document.documentElement.classList.add('ready');
+}).catch(e=>console.warn('3D did not load, the page carries on without it',e));
+</script>
+</body>
+</html>
