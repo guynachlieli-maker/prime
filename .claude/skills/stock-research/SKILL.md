@@ -35,7 +35,7 @@ Never take a price, multiple or financial figure from memory. Give each one its 
 
 - **Firecrawl, if connected:** load the `Firecrawl:markets-and-filings` skill. `sec-gov` covers US filings, `finance-yahoo-com` covers quotes and history. Calls cost credits, so fetch only what the report needs.
 - **Otherwise:** WebSearch, then WebFetch on the company's investor-relations page or the filing itself.
-- **Israeli companies:** filings are on MAYA (maya.tase.co.il), often in Hebrew. Tel Aviv prices are quoted in agorot: 100 agorot = 1 shekel. Yahoo (symbol `TEVA.TA`, currency `ILA`) gives the price in agorot but `market_cap` in shekels. When `financial_currency` is USD, its `trailing_pe` and `forward_pe` divide shekels by dollars and are wrong: convert and compute them yourself, or use the US listing. Many also file 20-F or 10-K with the SEC.
+- **Israeli companies:** filings are on MAYA (maya.tase.co.il), often in Hebrew. MAYA's bot protection refuses direct requests; do not work around it. Use the company's investor-relations page, or ask the user to download the PDF and attach it. Tel Aviv prices are quoted in agorot: 100 agorot = 1 shekel. Yahoo (symbol `TEVA.TA`, currency `ILA`) gives the price in agorot but `market_cap` in shekels. When `financial_currency` is USD, its `trailing_pe` and `forward_pe` divide shekels by dollars and are wrong: convert and compute them yourself, or use the US listing. Many also file 20-F or 10-K with the SEC.
 - A blocked site is a gap to report, not a figure to estimate.
 
 Upstream names some tools that may not exist here: `Task` is `Agent`, and `mcp__web_reader__webReader` is WebFetch or Firecrawl. Skip `mcp__4_5v_mcp__analyze_image`.
