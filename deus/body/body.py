@@ -232,7 +232,7 @@ class Body:
     def on_pause(self, turn) -> None:
         """Starts to understand before it is certain that the sentence ended."""
         if self._worth(turn):
-            self._early = {"blocks": turn.speech, "turn": turn, "text": self._pool.submit(self.listen, turn.sound)}
+            self._early = {"blocks": turn.speech, "turn": turn, "text": self._pool.submit(self.listen, turn.sound, lambda said=turn.speech: turn.speech == said)}
 
     def on_end(self, turn) -> None:
         self.speaker.duck = 1.0
@@ -478,8 +478,8 @@ class Body:
         if "ended" in self.timing and first > began:
             quiet = self.timing["quiet"]
             self.took = first - self.timing["ended"] + quiet
-            log.info("From the last word to his voice: %.1f s (waited %.1f, understood %.1f, thought %.1f)", self.took,
-                     quiet, self.timing["meant"] - self.timing["ended"], self.timing.get("first_words", first) - self.timing["meant"])
+            log.info("From the last word to his voice: %.1f s (waited %.1f, understood %.1f, decided %.1f, thought %.1f)", self.took,
+                     quiet, self.timing["understood"] - self.timing["ended"], self.timing["meant"] - self.timing["understood"], self.timing.get("first_words", first) - self.timing["meant"])
             self.timing = {}
         if self.ending:
             self.sleep(goodbye=False)
@@ -676,7 +676,7 @@ class Body:
     # -- Learning the voice of his person ------------------------------------------------------
 
     def begin_lesson(self) -> None:
-        """A minute, once. Five sentences, and his name three times."""
+        """A minute, once. Five sentences, and his name four times."""
         self.lesson = {"takes": [], "scores": [], "names": []}
         self._appear("peek")
         self.eye(state="listen")
@@ -691,7 +691,7 @@ class Body:
         if at < len(lines.LESSON):
             self.eye(said=f"תקרא בקול, משפט {at + 1} מתוך {len(lines.LESSON)}", text=lines.LESSON[at])
         else:
-            self.eye(said=f"עכשיו תגיד רק: היי דאוס ({len(self.lesson['scores']) + 1} מתוך {lines.CALLS})", text="היי דאוס")
+            self.eye(said=f"ועכשיו רק זה, {len(self.lesson['scores']) + 1} מתוך {len(lines.CALLS)}", text=lines.CALLS[len(self.lesson["scores"])])
         self.lesson["open"] = True
 
     def _lesson_take(self, turn) -> None:
@@ -706,7 +706,7 @@ class Body:
             lesson["scores"].append(turn.called)
             lesson["names"].append(turn.sound)
         self.mouth.sound("open")
-        if len(lesson["scores"]) < lines.CALLS:
+        if len(lesson["scores"]) < len(lines.CALLS):
             self._lesson_next()
             return
         self.eye(text="", said="")

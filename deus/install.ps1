@@ -98,7 +98,9 @@ try {
   # He starts with Windows, quietly.
   $startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'דאוס.lnk'
   if (Test-Path $startup) { Remove-Item $startup }
-  Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'Deus' "`"$python`" $start --quiet"
+  $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+  if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null }
+  Set-ItemProperty $run 'Deus' "`"$python`" $start --quiet"
   if (Test-Path $Deus) {   # The older window stays, for a rainy day.
     $link0 = Join-Path $Temp 'old.lnk'
     Shortcut $link0 $Deus '' "$Deus,0"

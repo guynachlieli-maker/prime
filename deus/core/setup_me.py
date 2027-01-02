@@ -247,8 +247,8 @@ def report_speed(folder: Path, workspace: Path) -> str:
     """A small file that the person can send to whoever helps with Deus. No words from any conversation."""
     path = folder / "core.log"
     text = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
-    found = re.findall(r"his voice: ([\d.]+) s \(waited ([\d.]+), understood ([\d.]+), thought ([\d.]+)\)", text)[-40:]
-    names = ("הכול ביחד, מהמילה האחרונה שלך עד שהוא מדבר", "לחכות לראות שסיימת", "להבין מה אמרת (המחשב שלך)", "לחשוב")
+    found = re.findall(r"his voice: ([\d.]+) s \(waited ([\d.]+), understood ([\d.]+), decided ([\d.]+), thought ([\d.]+)\)", text)[-40:]
+    names = ("הכול ביחד, מהמילה האחרונה שלך עד שהוא מדבר", "לחכות לראות שסיימת", "להבין מה אמרת (המחשב שלך)", "להחליט אם דיברת אליו", "לחשוב")
     lines = []
     for name, values in zip(names, zip(*found)):
         values = sorted(map(float, values))

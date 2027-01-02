@@ -254,7 +254,7 @@ class Setup(unittest.TestCase):
         self.assertEqual((self.folder / "CLAUDE.md").read_text(encoding="utf-8"), text)
 
     def test_speed_report_has_numbers_only(self):
-        (self.folder / "core.log").write_text("x body From the last word to his voice: 2.5 s (waited 0.4, understood 0.9, thought 1.2)\nסוד\n", encoding="utf-8")
+        (self.folder / "core.log").write_text("x body From the last word to his voice: 2.5 s (waited 0.4, understood 0.9, decided 0.1, thought 1.2)\nסוד\n", encoding="utf-8")
         text = setup_me.report_speed(self.folder, self.folder)
         self.assertIn("2.5", text); self.assertNotIn("סוד", text)
 

@@ -44,8 +44,6 @@ def spectrum(samples: np.ndarray) -> np.ndarray:
 class Voices:
     """likeness() is about 1 for the same voice and about 0 for a stranger. None when there is too little speech."""
 
-    NAME = 0.75  # The same word is alike in any mouth, so it counts for less.
-
     def __init__(self, model: Path, saved: Path):
         self._model, self._saved, self.print = session(model, 2), saved, None
         self.voiced = 0.0  # Seconds of speech in what was compared last.
@@ -77,7 +75,8 @@ class Voices:
         if vector is None or self.print is None:
             return None
         alike = float(vector @ self.print)
-        return max(alike, float(vector @ self.name) * self.NAME) if self.name is not None and self.voiced < 1.2 else alike
+        # The same word is alike in any mouth, so how he says the name counts only together with the voice itself.
+        return max(alike, (alike + float(vector @ self.name)) / 2) if self.name is not None and self.voiced < 1.8 else alike
 
     def mine(self, samples: np.ndarray, sure: bool = False) -> bool:
         """Short words say little about who speaks, so they need less. An approval needs more, and never a doubt."""

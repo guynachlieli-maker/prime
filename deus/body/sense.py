@@ -71,15 +71,19 @@ class Listener:
         self._lock, self.hint, self._words = threading.Lock(), "", None
         self.took = 0.0
 
-    def __call__(self, sound: np.ndarray) -> str:
+    def __call__(self, sound: np.ndarray, still=lambda: True) -> str:
+        """What was said. When its turn comes and it is not needed still, nothing."""
         began = time.monotonic()
         samples = sound.astype(np.float32) / 32768
         peak = float(np.abs(samples).max()) or 1.0
         samples = np.pad(samples * min(8.0, 0.7 / peak), (1600, 3200))
         with self._lock:
+            if not still():
+                return ""
             found = self._short(samples) if len(samples) < 26 * 16000 else self._long(samples)
         self.took = time.monotonic() - began
         text = " ".join(found.split())
+        text = re.sub(r"^(\w.{3,}?)\W*(?:\s\1\W*)+$", r"\1", text)  # Whisper sometimes says a short sentence again and again.
         return "" if self._NOISE.fullmatch(text) else text
 
     def _short(self, samples: np.ndarray) -> str:

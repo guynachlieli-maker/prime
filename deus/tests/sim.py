@@ -48,11 +48,12 @@ def room():
         at += 0.01; time.sleep(max(0, at - time.monotonic()))
 threading.Thread(target=room, daemon=True).start()
 failed = []
+sound = me("תזכיר לי מחר בבוקר לקחת את התיק."); [deus.listen(sound) for _ in range(2)]; slow = min(5, max(1, deus.listen.took / 1.3)); print("understanding a sentence takes", round(deus.listen.took, 1), flush=True)
 def check(name, good): print("OK  " if good else "FAIL", name, flush=True); failed.extend([] if good else [name])
 def hear(voice, text, wait=9, until=None):
     print("אומר:" if voice is me else "אחר:", text, flush=True)
     sound = voice(text); before = len(spoken); to_say.put(sound); ended = time.time() + len(sound) / 16000
-    while time.time() < ended + wait:
+    while time.time() < ended + wait * slow:
         if until and until(): break
         time.sleep(0.05)
     return round(time.time() - ended, 1), spoken[before:]
@@ -61,12 +62,12 @@ quiet = lambda: [time.sleep(0.4), deus.mouth.wait(20), time.sleep(0.5)]
 if part == "first":
     threading.Thread(target=deus.begin_lesson, daemon=True).start(); time.sleep(1); deus.mouth.wait(40); time.sleep(.6)
     for line in body.lines.LESSON: hear(me, line, 1.6)
-    for _ in range(body.lines.CALLS): hear(me, "היי דאוס.", 1.6)
+    for line in body.lines.CALLS: hear(me, line + ".", 1.6)
     time.sleep(1); check("he learned the voice in one go", deus.lesson is None and deus.voices.print is not None)
     print("threshold", deus.settings["call_threshold"], "usual", deus.voices.usual); quiet()
     n = len(spoken); hear(other, "מה השעה?", 4); check("and a stranger is not answered", len(spoken) == n)
     hear(me, "מה השעה?", 8, said(n)); check("his person is", len(spoken) > n)
-else: deus.voices.learn([me(line) for line in body.lines.LESSON], [me("היי דאוס.") for _ in range(3)]); print("usual likeness", round(deus.voices.usual, 2))
+else: deus.voices.learn([me(line) for line in body.lines.LESSON], [me(line + ".") for line in body.lines.CALLS]); print("usual likeness", round(deus.voices.usual, 2))
 if part in ("all", "wake"):
     hear(me, "אמא, מה יש לאכול היום בצהריים?", 3); check("asleep, he ignores ordinary talk", not deus.session and not spoken)
     hear(other, "היי דאוס.", 4); check("another voice does not wake him", not deus.session)
