@@ -36,7 +36,7 @@ check("the speed report", (home / "Deus/דוח מהירות.txt").exists())
 python = str(local / "python/pythonw.exe")
 subprocess.run([python, str(local / "body/watch.py")], timeout=60); time.sleep(2.5)
 check("a click on the shortcut wakes him", post("/body", {})["session"])
-subprocess.run([str(local / "python/python.exe"), "-c", "from PIL import ImageGrab; ImageGrab.grab().save('evidence/eye.png')"])
+subprocess.run([str(local / "python/python.exe"), "-c", "from PIL import ImageGrab; import base64,io; i=ImageGrab.grab().convert('RGB'); i.save('evidence/eye.png'); i.thumbnail((960,960)); b=io.BytesIO(); i.save(b,'JPEG',quality=70); print('PICTURE '+base64.b64encode(b.getvalue()).decode())"])
 running = subprocess.run(["powershell", "-NoProfile", "-Command", f"(Get-CimInstance Win32_Process | Where-Object {{ $_.ExecutablePath -like '{local}\\python\\*' }} | ForEach-Object CommandLine) -join \"`n\""], capture_output=True, text=True).stdout
 print(running); check("only one of him", running.count("body.py") == 1 and running.count("eye.py") == 1)
 body = {"messages": [{"role": "system", "content": "S"}, {"role": "user", "content": "שלום"}], "tools": []}

@@ -26,13 +26,13 @@ check("bring to the front", lambda: "otepad" in use("window", action="front", na
 front = windows.front(); print("in front:", front)
 if "otepad" not in front["title"] + front["program"]:  # Typing into whatever else is there could stop this whole computer.
     print("failed:", failed + ["no window to type into"], flush=True); os._exit(1)
-check("type Hebrew", lambda: use("type_text", text="שלום, אני דאוס. 123")["typed"] == 20)
+check("type Hebrew", lambda: use("type_text", text="שלום, אני דאוס. 123")["typed"] == 19)
 time.sleep(1)
 check("read the window", lambda: "אני דאוס" in use("read_window")["text"])
 check("what can be pressed", lambda: [c["name"] for c in windows.controls()][:12])
 check("the name under a point", lambda: (lambda c: windows.name_at(c["x"], c["y"]))(next(c for c in windows.controls() if c["kind"] in ("MenuItem", "Button"))))
 check("see the screen", lambda: len(hand.use("look_at_screen", {})[1]["data"]) > 5000)
-check("keys", lambda: use("press_keys", keys="ctrl+a") and use("press_keys", keys="ctrl+c") and time.sleep(.5) is None and "דאוס" in use("clipboard")["text"])
+check("keys", lambda: use("press_keys", keys="ctrl+a") and use("press_keys", keys="ctrl+c") and time.sleep(.5) is None and use("clipboard")["text"] == "שלום, אני דאוס. 123")
 check("long text", lambda: use("type_text", text="א" * 300)["typed"] == 300 and time.sleep(.5) is None and "ההה" not in use("clipboard")["text"])
 check("press by name", lambda: use("click", name="File")["clicked"]); use("press_keys", keys="esc")
 check("arrange", lambda: use("window", action="minimize", name="notepad"))
@@ -40,7 +40,7 @@ check("cores", lambda: f"{windows.cores()} of {os.cpu_count()}")
 check("idle time", lambda: windows.idle_seconds() >= 0)
 def sound():
     try: return use("volume", level=30)["volume"] == 30
-    except OSError as exc: return f"no sound card here ({exc})"
+    except ValueError as exc: return f"no sound card here ({exc})"
 check("volume", sound)
 subprocess.run(["taskkill", "/IM", "notepad.exe", "/F"], capture_output=True)
 faulthandler.cancel_dump_traceback_later(); print("failed:", failed); sys.stdout.flush(); os._exit(bool(failed))

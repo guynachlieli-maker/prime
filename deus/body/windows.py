@@ -214,7 +214,11 @@ def _endpoint():
 
 
 def volume(level: int | None = None, change: int = 0, mute: bool | None = None) -> dict:
-    control = _endpoint()
+    import comtypes
+    try:
+        control = _endpoint()
+    except comtypes.COMError:
+        raise ValueError("No loudspeaker is connected") from None
     if mute is not None:
         control.SetMute(bool(mute), None)
     if level is not None or change:
