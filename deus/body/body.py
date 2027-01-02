@@ -280,7 +280,7 @@ class Body:
         log.debug("Understood %r, mine=%s (%s), his name %.2f", text, mine, self.voices.likeness(sound), turn.called)
         if not self.session:
             # Whisper sometimes writes his name as another word. A very sure ear is enough then.
-            if mine and (called or turn.called > 0.93):
+            if mine and (called or turn.called > 0.93 and len(text.split()) <= 3):
                 self.wake(sense.without_name(text) if called else "", popped=getattr(turn, "popped", False))
             elif getattr(turn, "popped", False):
                 self._vanish()

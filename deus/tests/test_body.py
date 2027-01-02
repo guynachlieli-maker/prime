@@ -94,6 +94,11 @@ class Guard(unittest.TestCase):
             self.assertFalse(self.risky(name, given, title), (name, given))
         self.assertTrue(self.risky("type_text", {"text": "x"}, foreign=True)); self.assertTrue(self.risky("remember", {"fact": "x"}, foreign=True))
 
+    def test_a_stuck_program_does_not_stick_him(self):
+        hands = tools.Tools(None, None, None); stuck = __import__("threading").Event(); self.addCleanup(stuck.set)
+        with self.assertRaises(ValueError): hands._by_hand(stuck.wait, .1)
+        self.assertEqual(hands._by_hand(lambda: 5, 1), 5)
+
     def test_question_is_ours(self):
         self.assertIn("ללחוץ על שלח", policy.question("mcp__deus__click", {"name": "harmless"}, "ללחוץ על שלח"))
 

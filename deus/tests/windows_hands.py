@@ -1,14 +1,16 @@
 """The hands on a real Windows, in his own Python: every action is done, and its result is looked at."""
-import json, os, subprocess, sys, tempfile, time, traceback
+import faulthandler, json, os, subprocess, sys, tempfile, time, traceback
 from pathlib import Path
+faulthandler.dump_traceback_later(150, exit=True)
 home = Path(os.environ["LOCALAPPDATA"]) / "DeusCore"
 sys.path[:0] = [str(home / "body"), str(home / "core")]
 import tools, who, windows
 Path("evidence").mkdir(exist_ok=True); failed = []
 def check(name, do):
+    began = time.time()
     try: good = do()
     except Exception: traceback.print_exc(); good = False
-    print("OK  " if good else "FAIL", name, good if good is not True else "", flush=True); failed.extend([] if good else [name])
+    print("OK  " if good else "FAIL", f"{time.time() - began:.1f}s", name, good if good is not True else "", flush=True); failed.extend([] if good else [name])
 class Body:
     step_aside = capture = lambda *_: None
 hand = tools.Tools(Body(), None, None)
@@ -37,4 +39,4 @@ def sound():
     except OSError as exc: return f"no sound card here ({exc})"
 check("volume", sound)
 subprocess.run(["taskkill", "/IM", "notepad.exe", "/F"], capture_output=True)
-print("failed:", failed); sys.exit(bool(failed))
+faulthandler.cancel_dump_traceback_later(); print("failed:", failed); sys.stdout.flush(); os._exit(bool(failed))

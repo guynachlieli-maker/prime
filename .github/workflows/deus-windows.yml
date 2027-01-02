@@ -5,9 +5,9 @@ on:
 permissions:
   contents: read
 jobs:
-  windows:
+  tests:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +24,13 @@ jobs:
           Invoke-WebRequest -UseBasicParsing https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip -OutFile p.zip
           (Get-FileHash p.zip).Hash; (Get-AuthenticodeSignature p.zip).Status
           Expand-Archive p.zip p; (Get-AuthenticodeSignature p\pythonw.exe) | Format-List Status, SignerCertificate
+  home:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
       - name: Install as the user would
         shell: powershell
         env: { DEUS_QUIET: '1' }
@@ -36,17 +43,9 @@ jobs:
         run: python -X utf8 deus/tests/windows_check.py
       - name: His hands
         if: always()
+        timeout-minutes: 5
         shell: powershell
         run: '& "$env:LOCALAPPDATA\DeusCore\python\python.exe" -X utf8 deus/tests/windows_hands.py'
-      - name: A conversation with made voices
-        if: always()
-        shell: powershell
-        run: |
-          $core = "$env:LOCALAPPDATA\DeusCore"
-          foreach ($who in 'daniel', 'noa') { irm "https://huggingface.co/notmax123/BlueV3-onnx/resolve/e9fbcd90b01e0f265c176ce00533bb14fc329944/voices/$who.json" -OutFile "$core\models\voice\voices\$who.json" }
-          & "$core\python\python.exe" -X utf8 deus/tests/sim.py "$core\models" wake
-          if ($LASTEXITCODE) { exit 1 }
-          & "$core\python\python.exe" -X utf8 deus/tests/sim.py "$core\models" talk
       - name: Uninstall
         if: always()
         shell: powershell
@@ -56,3 +55,24 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: evidence, path: evidence, if-no-files-found: ignore }
+  talk:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install as the user would
+        shell: powershell
+        env: { DEUS_QUIET: '1' }
+        run: |
+          '{"settings":{"user_name":"\u05d3\u05e0\u05d4"},"facts":["\u05d3\u05e0\u05d4 \u05d2\u05e8\u05d4 \u05d1\u05d3\u05d5\u05d2\u05de\u05d4."],"about":"\u05d4\u05db\u05d5\u05dc \u05e2\u05dc \u05d3\u05e0\u05d4"}' | Set-Content "$HOME\Downloads\deus-profile.json"
+          # The same way as the one-line command: text piped to iex, in Windows PowerShell 5.1.
+          irm "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/deus/install.ps1" | iex
+      - name: A conversation with made voices
+        shell: powershell
+        run: |
+          $core = "$env:LOCALAPPDATA\DeusCore"
+          foreach ($who in 'daniel', 'noa') { irm "https://huggingface.co/notmax123/BlueV3-onnx/resolve/e9fbcd90b01e0f265c176ce00533bb14fc329944/voices/$who.json" -OutFile "$core\models\voice\voices\$who.json" }
+          & "$core\python\python.exe" -X utf8 deus/tests/sim.py "$core\models" wake
+          if ($LASTEXITCODE) { $failed = $true }
+          & "$core\python\python.exe" -X utf8 deus/tests/sim.py "$core\models" talk
+          if ($LASTEXITCODE -or $failed) { exit 1 }

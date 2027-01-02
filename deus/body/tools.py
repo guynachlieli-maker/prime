@@ -9,6 +9,7 @@ import time
 import urllib.parse
 import urllib.request
 import uuid
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as TookTooLong
 from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -226,6 +227,7 @@ class Tools:
     _ON_SCREEN = {"click", "type_text", "press_keys", "scroll", "look_at_screen", "read_window", "window", "open_app", "open_website", "open_path", "play"}
 
     def __init__(self, body, memory: Memory, reminders: Reminders):
+        self._hand = ThreadPoolExecutor(1, "hand")
         self.body, self.memory, self.reminders = body, memory, reminders
         self._seen = (0, 0, 1.0)
 
@@ -235,7 +237,24 @@ class Tools:
         left, top, scale = self._seen
         return left + round(given["x"] / scale), top + round(given["y"] / scale)
 
+    def _by_hand(self, work, seconds: float):
+        """Everything that touches windows happens on one thread, in order. A program that is stuck must not make him stuck too."""
+        hand = self._hand
+        try:
+            return hand.submit(work).result(seconds)
+        except TookTooLong:
+            if self._hand is hand:
+                self._hand = ThreadPoolExecutor(1, "hand")
+            hand.shutdown(wait=False, cancel_futures=True)
+            raise ValueError("The program in front did not respond in time. Look at the screen before you try again") from None
+
     def risky(self, name: str, given: dict, foreign: bool) -> str:
+        try:
+            return self._by_hand(lambda: self._risky(name, given, foreign), 8)
+        except ValueError:  # Nobody can tell what it would press.
+            return f"להפעיל את {name} בחלון שלא מגיב: {json.dumps(given, ensure_ascii=False)[:120]}"
+
+    def _risky(self, name: str, given: dict, foreign: bool) -> str:
         """In Hebrew, what would happen to others or for good. Empty when nothing would."""
         place = windows.front()["title"][:60]
         if name == "click":
@@ -264,7 +283,7 @@ class Tools:
     def use(self, name: str, given: dict) -> list[dict]:
         if name in self._ON_SCREEN:
             self.body.step_aside()
-        result = getattr(self, "_" + name)(**given)
+        result = self._by_hand(lambda: getattr(self, "_" + name)(**given), 25)
         if isinstance(result, list):
             return result
         return [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}]
