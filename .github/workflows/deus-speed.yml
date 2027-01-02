@@ -1,0 +1,20 @@
+name: Deus speed
+on:
+  push:
+    paths: ['deus/tests/speed.py', '.github/workflows/deus-speed.yml']
+permissions:
+  contents: read
+jobs:
+  speed:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env: { DEUS_QUIET: '1' }
+        run: irm "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/deus/install.ps1" | iex
+      - shell: powershell
+        run: |
+          Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          & "$env:LOCALAPPDATA\DeusCore\python\python.exe" -X utf8 deus/tests/speed.py "$env:LOCALAPPDATA\DeusCore\models"
