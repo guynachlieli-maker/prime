@@ -1,7 +1,7 @@
 // Real footprints, pulled up to their real height and merged into blocks of
 // about 400 m. three.js skips every block the camera does not see.
 import * as THREE from 'three';
-import { Builder, points, fill, rand } from './geometry.js';
+import { Builder, points, fill, rand, inRing } from './geometry.js';
 
 const BLOCK = 400, DETAIL_DISTANCE = 1500;
 const color = h => new THREE.Color(h);
@@ -70,13 +70,6 @@ function wallsOf(b, ring, base, top, c, isHole) {
     if (turn > 0) { b.tri(a, d, e); b.tri(a, e, f); } else { b.tri(a, e, d); b.tri(a, f, e); }
   }
 }
-
-const inRing = (x, z, r) => {
-  let c = false;
-  for (let i = 0, j = r.length - 1; i < r.length; j = i++)
-    if ((r[i].y > z) !== (r[j].y > z) && x < (r[j].x - r[i].x) * (z - r[i].y) / (r[j].y - r[i].y) + r[i].x) c = !c;
-  return c;
-};
 
 // Stair rooms, water tanks and solar panels, like on real Tel Aviv roofs.
 function roofBoxes(b, ring, holes, y, id, s) {

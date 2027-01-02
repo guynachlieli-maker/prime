@@ -1,7 +1,7 @@
 // Cars on the real roads. Every car keeps to a lane on the right side, turns at
 // crossings, and never takes a road that runs under or through a building.
 import * as THREE from 'three';
-import { Builder, points } from './geometry.js';
+import { Builder, points, inRing } from './geometry.js';
 import { lanesOf } from './ground.js';
 
 const COUNT = 2200;
@@ -11,6 +11,7 @@ const PAINT = [0xffffff, 0xf2f2f2, 0xdadde0, 0xaeb4ba, 0x3a3f46, 0x23272c, 0xc23
 
 export class Cars {
   constructor(data) {
+    this.inBuilding = footprints(data.buildings);
     this.roads = data.roads.filter(r => !r.x).map(r => {
       const line = points(r.p), at = [0];
       for (let i = 1; i < line.length; i++) at.push(at[i - 1] + line[i].distanceTo(line[i - 1]));
@@ -108,6 +109,8 @@ export class Cars {
       if (c.join) { c.ex = c.x - px; c.ez = c.z - pz; c.join = false; } // glide into the new lane
       if (c.fresh) { c.h = heading; c.fresh = false; }
       c.ex *= fade; c.ez *= fade;
+      // Never cut the corner of a building while changing lanes in a turn.
+      if (Math.abs(c.ex) + Math.abs(c.ez) > 0.3 && this.inBuilding(px + c.ex, pz + c.ez)) c.ex = c.ez = 0;
       c.x = px + c.ex; c.z = pz + c.ez;
       let dh = heading - c.h; dh -= Math.round(dh / 6.28318) * 6.28318; c.h += dh * steer;
       c.grow = Math.min(1, c.grow + dt * 2);
@@ -119,6 +122,19 @@ export class Cars {
     }
     this.mesh.instanceMatrix.needsUpdate = true;
   }
+}
+
+// A fast way to ask if a point on the ground is inside a building.
+function footprints(buildings) {
+  const CELL = 50, grid = new Map();
+  for (const b of buildings) {
+    if (b.b > 50) continue;
+    const ring = points(b.p), box = new THREE.Box2().setFromPoints(ring), s = { ring, holes: (b.i ?? []).map(points) };
+    for (let i = Math.floor(box.min.x / CELL); i <= box.max.x / CELL; i++) for (let j = Math.floor(box.min.y / CELL); j <= box.max.y / CELL; j++) {
+      const k = i * 4096 + j; (grid.get(k) ?? grid.set(k, []).get(k)).push(s);
+    }
+  }
+  return (x, z) => (grid.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)) ?? []).some(s => inRing(x, z, s.ring) && !s.holes.some(h => inRing(x, z, h)));
 }
 
 // A simple car, 4.4 m long, with its nose toward +z.

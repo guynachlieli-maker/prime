@@ -77,3 +77,11 @@ export function slice(line, from, to) {
 
 // The same "random" number every time for the same input.
 export const rand = (a, b = 0) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+
+// Is a point inside a closed shape?
+export const inRing = (x, z, r) => {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++)
+    if ((r[i].y > z) !== (r[j].y > z) && x < (r[j].x - r[i].x) * (z - r[i].y) / (r[j].y - r[i].y) + r[i].x) c = !c;
+  return c;
+};
