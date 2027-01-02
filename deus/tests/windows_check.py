@@ -46,7 +46,14 @@ pause = urllib.request.Request(f"http://127.0.0.1:{settings['port']}/pause", b"{
 talk = json.loads(urllib.request.urlopen(pause, timeout=30).read()); print(talk)
 check("the conversation can be let go", talk["folder"] == str(home / "Deus"))
 if talk["id"]:
-    opened = subprocess.run([str(home / ".local/bin/claude.exe"), "--desktop", "--resume", talk["id"]], cwd=talk["folder"], capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, timeout=60)
-    print("open in the app:", opened.returncode, opened.stdout[-500:], opened.stderr[-500:])
+    # Where the app is missing, as here, this shows only that Claude Code accepts the way we ask.
+    window = subprocess.Popen([str(home / ".local/bin/claude.exe"), "--desktop", "--resume", talk["id"]], cwd=talk["folder"], creationflags=subprocess.CREATE_NEW_CONSOLE)
+    try:
+        print("open in the app:", window.wait(25))
+    except subprocess.TimeoutExpired:
+        print("open in the app: still open")
+        try: ImageGrab.grab().save("evidence/app.png")
+        except OSError as exc: print("no screenshot:", exc)
+        window.kill()
 check("the real Claude Code starts, and asks to sign in", "חיבור דאוס" in said)
 sys.exit(bool(failed))

@@ -41,12 +41,13 @@ def main() -> None:
         tell("עוד אין שיחה. דבר קודם עם דאוס פעם אחת, ואז פתח את הקיצור הזה.")
         return
     claude = core.find_claude()
-    opened = subprocess.run([claude, "--desktop", "--resume", talk["id"]], cwd=talk["folder"], stdin=subprocess.DEVNULL,
-                            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90, **core.hands_module.QUIET)
-    (core.data_folder() / "open-talk.log").write_text(f"{opened.returncode}\n{opened.stdout}\n{opened.stderr}", encoding="utf-8")
-    if opened.returncode:
-        tell("האפליקציה של Claude לא נפתחה, אז אני פותח את השיחה בחלון רגיל.\n\n" + (opened.stderr or opened.stdout).strip()[-300:])
-        subprocess.Popen([claude, "--resume", talk["id"]], cwd=talk["folder"], creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+    # Claude Code opens the app only from a real console window, which closes by itself.
+    console = {"cwd": talk["folder"], "creationflags": getattr(subprocess, "CREATE_NEW_CONSOLE", 0)}
+    code = subprocess.run([claude, "--desktop", "--resume", talk["id"]], **console).returncode
+    (core.data_folder() / "open-talk.log").write_text(str(code), encoding="utf-8")
+    if code:
+        tell("האפליקציה של Claude לא נפתחה, אז אני פותח את השיחה בחלון רגיל.\n\nאם האפליקציה לא מותקנת, אפשר להוריד אותה מ-claude.com/download ולנסות שוב.")
+        subprocess.Popen([claude, "--resume", talk["id"]], **console)
 
 
 if __name__ == "__main__":

@@ -424,6 +424,7 @@ class Core:
         self.sessions: dict[str, Session] = {}
         self.main: Session | None = None
         self.side: Session | None = None
+        self.keeping = threading.Lock()
         self.talk = {"id": str(uuid.uuid4()), "asked": "", "floor": 0}
         try:
             self.talk |= json.loads((folder / "talk.json").read_text(encoding="utf-8"))
@@ -440,13 +441,14 @@ class Core:
     # -- The lasting conversation ----------------------------------------------
 
     def keep(self, **changes) -> None:
-        self.talk |= changes
         fresh = self.folder / "talk.new"
-        try:
-            fresh.write_text(json.dumps(self.talk, ensure_ascii=False), encoding="utf-8")
-            os.replace(fresh, self.folder / "talk.json")
-        except OSError as exc:
-            log.warning("The place in the conversation was not saved: %s", exc)
+        with self.keeping:
+            self.talk |= changes
+            try:
+                fresh.write_text(json.dumps(self.talk, ensure_ascii=False), encoding="utf-8")
+                os.replace(fresh, self.folder / "talk.json")
+            except OSError as exc:
+                log.warning("The place in the conversation was not saved: %s", exc)
 
     def prewarm(self) -> None:
         """Start Claude before the first question, as the window last asked for it."""
