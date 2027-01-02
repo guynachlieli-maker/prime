@@ -113,7 +113,7 @@ class Body:
         self.question = False                  # Whether his last words were a question.
         self.last_words = self.last_answer = self.rejected = ""
         self.number, self.thinking = 0, False
-        self.ending, self.guarded = False, 0.0
+        self.ending, self.guarded, self.early_call = False, 0.0, False
         self.heard: list[tuple[str, bool]] = []  # For tests: what was understood, and whether it was for him.
         self.timing: dict = {}
         self.took = 0.0  # Seconds from his person's last word to his voice, the last time.
@@ -183,6 +183,8 @@ class Body:
         time.sleep(1.5)
         if self.voices.print is None and self.settings["only_me"]:
             self.begin_lesson()
+        elif self.early_call:
+            self.wake()
         else:
             self.eye(show="corner", enter="pop")
             self.mouth.sound("wake")
@@ -333,6 +335,10 @@ class Body:
             self.eye(state=state, **more)
 
     def wake(self, words: str = "", popped: bool = False) -> None:
+        if not self.ready:  # Called while he is still waking up. He shows that he heard, and answers when he can.
+            self.early_call = True
+            self.eye(show="corner", state="think", enter="sleepy")
+            return
         if self.muted:
             self.mute(False)
         self.session, self.ending = True, False

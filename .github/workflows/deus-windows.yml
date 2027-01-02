@@ -45,7 +45,12 @@ jobs:
         if: always()
         timeout-minutes: 5
         shell: powershell
-        run: '& "$env:LOCALAPPDATA\DeusCore\python\python.exe" -X utf8 deus/tests/windows_hands.py'
+        run: |  # Into a file: what he opens stays open, and would hold on to this window.
+          cmd /c "`"$env:LOCALAPPDATA\DeusCore\python\python.exe`" -X utf8 deus/tests/windows_hands.py > hands.txt 2>&1"
+          $code = $LASTEXITCODE
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          Get-Content hands.txt -Encoding UTF8
+          exit $code
       - name: Uninstall
         if: always()
         shell: powershell
