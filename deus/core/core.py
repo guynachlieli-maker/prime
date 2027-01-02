@@ -406,12 +406,12 @@ class Core:
         events, deadline = session.events, time.monotonic() + self.settings["patience_seconds"]
         while True:
             try:
-                kind, value = events.get(timeout=5)
+                kind, value = events.get(timeout=min(5, max(0.1, deadline - time.monotonic())))
             except queue.Empty:
                 keep_alive()
                 if session.closed:
                     return {"role": "assistant", "content": "עצרתי."}
-                if time.monotonic() > deadline:
+                if time.monotonic() >= deadline:
                     with self.lock:
                         if not session.busy:
                             continue  # The answer arrived just now.
