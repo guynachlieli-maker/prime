@@ -1,7 +1,7 @@
 name: Deus upgrade
 on:
   push:
-    paths: ['.github/workflows/deus-upgrade.yml']
+    paths: ['deus/install.ps1', 'deus/core/setup_me.py', 'deus/body/tools.py', '.github/workflows/deus-upgrade.yml']
 permissions:
   contents: read
 jobs:

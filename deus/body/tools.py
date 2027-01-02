@@ -69,7 +69,15 @@ class Memory:
     def __init__(self, folder: Path, old: Path | None = None):
         self.store = Store(folder / "memory.json", {})
         if not self.store.value:
-            self.store.value = {"name": "", "facts": self._from_old(old)}
+            self.store.value = {"name": self._old_name(old), "facts": self._from_old(old)}
+
+    @staticmethod
+    def _old_name(old: Path | None) -> str:
+        try:
+            name = json.loads((old / "config.json").read_text(encoding="utf-8-sig")).get("user_name", "")
+            return name if isinstance(name, str) else ""
+        except (OSError, ValueError, TypeError, AttributeError):
+            return ""
 
     @staticmethod
     def _from_old(old: Path | None) -> list[str]:

@@ -58,6 +58,14 @@ class Keeping(Folder):
         self.assertEqual(memory.forget("פיצה"), ["אוהב פיצה"])
         self.assertIn("גר בדוגמה", memory.text())
 
+    def test_the_older_one_is_remembered(self):
+        import sqlite3
+        old = self.folder / "old"; old.mkdir(); (old / "config.json").write_text('{"user_name": "דנה"}', encoding="utf-8")
+        with sqlite3.connect(old / "history.db") as db: db.execute("CREATE TABLE facts (id INTEGER PRIMARY KEY, content TEXT)"); db.execute("INSERT INTO facts (content) VALUES ('גרה בדוגמה')")
+        db.close(); memory = tools.Memory(self.folder, old)
+        self.assertEqual((memory.name, memory.store.value["facts"]), ("דנה", ["גרה בדוגמה"]))
+        self.assertEqual(tools.Memory(self.folder / "new", self.folder / "none").name, "")
+
     def test_reminders(self):
         rang = []; reminders = tools.Reminders(self.folder, rang.append)
         now = datetime(2027, 1, 7, 8, 0)  # A Thursday.
