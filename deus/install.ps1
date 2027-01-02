@@ -13,7 +13,7 @@ $DeusUrl = 'https://github.com/dor2500/deus-agent/releases/download/v1.12.1/DEUS
 $DeusHash = 'EEFA361A93D143ED6E3EE7E61AB9106AED99D57ECD191E4CD59C247773F20861'
 $PythonUrl = 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip'
 $PythonHash = '4ACBED6DD1C744B0376E3B1CF57CE906F9DC9E95E68824584C8099A63025A3C3'
-$Files = 'core/core.py','core/policy.py','core/hands.py','core/start.py','core/setup_me.py','core/persona.md','skills/morning/SKILL.md','skills/tidy/SKILL.md','skills/research/SKILL.md','uninstall.ps1'
+$Files = 'core/core.py','core/policy.py','core/hands.py','core/start.py','core/setup_me.py','core/persona.md','core/references.md','core/open_talk.py','skills/morning/SKILL.md','skills/tidy/SKILL.md','skills/research/SKILL.md','uninstall.ps1'
 
 $Home_ = Join-Path $env:LOCALAPPDATA 'DeusCore'
 $Work = Join-Path $env:USERPROFILE 'Deus'
@@ -90,6 +90,7 @@ try {
       if (-not (Test-Path $claude)) { throw 'Claude Code was not installed.' }
     }
   }
+  elseif (-not $Quiet) { & $claude update | Out-Host }   # Opening the conversation in the app needs a recent version.
 
   Say 5 'Connecting the window to the brain'
   & (Join-Path $Home_ 'python\python.exe') -c "import sys; sys.path.insert(0, sys.argv[1]); import core; core.load_settings(core.data_folder())" (Join-Path $Home_ 'core')
@@ -106,7 +107,7 @@ try {
   foreach ($group in 'models', 'base_urls', 'api_keys') { if (-not $c.$group) { Put $c $group (New-Object PSObject) } }
   Put $c 'provider' 'openai'
   Put $c 'stt_provider' 'local'   # The user's voice is understood on this computer.
-  Put $c.models 'openai' 'deus'
+  Put $c.models 'openai' 'Claude Code'   # Only a label. The brain chooses the model.
   Put $c.base_urls 'openai' "http://127.0.0.1:$($settings.port)/v1"
   Put $c.api_keys 'openai' $settings.token   # DEUS encrypts it when it starts.
   [IO.File]::WriteAllText($config, ($c | ConvertTo-Json -Depth 5), $Utf8)
@@ -126,6 +127,10 @@ try {
   $link3 = Join-Path $Temp 'check.lnk'
   Shortcut $link3 (Join-Path $Home_ 'python\python.exe') ('"' + (Join-Path $Home_ 'core\setup_me.py') + '" --then-start') "$Deus,0"
   Copy-Item $link3 (Join-Path $desktop 'בדיקת דאוס.lnk') -Force
+
+  $link4 = Join-Path $Temp 'talk.lnk'
+  Shortcut $link4 $python ('"' + (Join-Path $Home_ 'core\open_talk.py') + '"') "$Deus,0"
+  Copy-Item $link4 (Join-Path $desktop 'השיחה עם דאוס.lnk') -Force
 
   if (-not $Quiet) {
     & $claude auth status *> $null

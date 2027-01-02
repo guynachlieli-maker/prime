@@ -1,5 +1,5 @@
 """Stands in for Claude Code where nobody is signed in: same streams, same gate, same tools."""
-import json, sys, urllib.request
+import json, os, pathlib, sys, urllib.request
 sys.stdin.reconfigure(encoding="utf-8"); sys.stdout.reconfigure(encoding="utf-8")
 arg = lambda name: json.load(open(sys.argv[sys.argv.index(name) + 1], encoding="utf-8"))
 mcp = arg("--mcp-config")["mcpServers"]["deus"]; gate = arg("--settings")["hooks"]["PreToolUse"][0]["hooks"][0]
@@ -17,9 +17,19 @@ def use(tool, given):
     return post(mcp["url"], {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool[11:], "arguments": given}},
                 mcp["headers"])["result"]["content"][0]["text"]
 
+if "--session-id" in sys.argv or "--resume" in sys.argv:  # Saved, as Claude Code does.
+    talk = sys.argv[sys.argv.index("--session-id" if "--session-id" in sys.argv else "--resume") + 1]
+    place = pathlib.Path(os.environ["CLAUDE_CONFIG_DIR"], "projects", "x"); place.mkdir(parents=True, exist_ok=True)
+    with open(place / (talk + ".jsonl"), "a") as file: file.write(" ".join(a for a in sys.argv if a in ("--session-id", "--resume")) + "\n")
+
 for line in sys.stdin:
-    text = json.loads(line)["message"]["content"][-1]["text"]
-    words = text.rsplit("המשתמש אומר: ", 1)[1]
+    message = json.loads(line)
+    if message["type"] == "control_request":
+        continue
+    content = message["message"]["content"]
+    if isinstance(content, str):
+        print(json.dumps({"type": "result", "result": "", "is_error": False}), flush=True); continue
+    words = content[-1]["text"]; text = "\n".join(part.get("text", "") for part in content)
     if "[המשתמש אישר" in text:
         answer = use("PowerShell", {"command": "Remove-Item x"})
     elif words.startswith("USE "):

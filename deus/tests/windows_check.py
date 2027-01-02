@@ -37,5 +37,16 @@ request = urllib.request.Request(f"http://127.0.0.1:{settings['port']}/v1/chat/c
                                  {"Authorization": "Bearer " + settings["token"]})
 said = json.loads(urllib.request.urlopen(request, timeout=90).read())["choices"][0]["message"]["content"]
 print(said)
+check("the character and its references are there", (local / "DeusCore/core/references.md").exists())
+check("the window says Claude Code", config["models"]["openai"] == "Claude Code")
+check("the shortcut to the conversation", (home / "Desktop/השיחה עם דאוס.lnk").exists())
+check("the speed report", (home / "Deus/דוח מהירות.txt").exists())
+check("the archive of all conversations", "שלום" in (home / "Deus/כל השיחות עם דאוס.html").read_text(encoding="utf-8"))
+pause = urllib.request.Request(f"http://127.0.0.1:{settings['port']}/pause", b"{}", {"Authorization": "Bearer " + settings["token"]})
+talk = json.loads(urllib.request.urlopen(pause, timeout=30).read()); print(talk)
+check("the conversation can be let go", talk["folder"] == str(home / "Deus"))
+if talk["id"]:
+    opened = subprocess.run([str(home / ".local/bin/claude.exe"), "--desktop", "--resume", talk["id"]], cwd=talk["folder"], capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, timeout=60)
+    print("open in the app:", opened.returncode, opened.stdout[-500:], opened.stderr[-500:])
 check("the real Claude Code starts, and asks to sign in", "חיבור דאוס" in said)
 sys.exit(bool(failed))

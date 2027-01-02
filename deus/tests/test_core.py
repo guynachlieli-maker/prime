@@ -1,10 +1,11 @@
-import json, os, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+import json, os, sys, tempfile, threading, time, unittest, urllib.error, uuid, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).parent
 if os.name == "nt":  # The usual place is inside AppData, which Deus rightly refuses to touch.
     tempfile.tempdir = str(Path.home() / "deus_tests"); os.makedirs(tempfile.tempdir, exist_ok=True)
 TEMP = Path(tempfile.mkdtemp()).resolve()
+os.environ["CLAUDE_CONFIG_DIR"] = str(TEMP / "claudehome"); os.environ["DEUS_DATA"] = str(TEMP / "deusdata")
 os.environ["DEUS_CORE_HOME"] = str(TEMP / "corehome")
 sys.path.insert(0, str(HERE.parent / "core"))
 import core, hands, policy, setup_me
@@ -124,7 +125,8 @@ class Talk(unittest.TestCase):
         cls.core.stop_all(); cls.server.shutdown(); cls.server.server_close()
 
     def setUp(self):
-        self.core.stop_all(); self.core.news = []; self.past = []
+        self.core.stop_all(); self.core.news = []; self.past = []; self.system = "S"
+        self.core.talk = {"id": str(uuid.uuid4()), "asked": "", "floor": 0}
 
     def post(self, messages, **headers):
         r = urllib.request.Request("http://127.0.0.1:8798/v1/chat/completions", json.dumps({"messages": messages, "tools": TOOLS}).encode(),
@@ -132,7 +134,7 @@ class Talk(unittest.TestCase):
         return json.loads(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=60).read())["choices"][0]["message"]
 
     def say(self, text):
-        messages = [{"role": "system", "content": "S"}, *self.past, {"role": "user", "content": text}]
+        messages = [{"role": "system", "content": self.system}, *self.past, {"role": "user", "content": text}]
         m = self.post(messages)
         while m.get("tool_calls"):
             messages += [m, *({"role": "tool", "tool_call_id": c["id"], "content": "RESULT " + c["function"]["name"]} for c in m["tool_calls"])]
@@ -170,6 +172,41 @@ class Talk(unittest.TestCase):
     def test_stop(self):
         self.say("היי"); self.assertEqual(self.say("עצור הכל!"), "עצרתי הכול."); self.assertFalse(self.core.sessions)
 
+    def launches(self):
+        return core.transcript(self.core.talk["id"]).read_text().split("\n")[:-1]
+
+    def test_one_conversation_outlives_the_brain(self):
+        self.say("היי"); self.say("עוד")
+        self.assertEqual(self.launches(), ["--session-id"])  # Stayed open.
+        self.core.stop_all(); self.core.prewarm(); self.say("חזרתי")
+        self.assertEqual(self.launches(), ["--session-id", "--resume"])
+        self.assertEqual(self.core.talk["asked"], "חזרתי")
+
+    def test_everything_is_kept_but_not_private_talk(self):
+        self.say("לשמור <b>"); self.past += [{"role": "user", "content": "פתח כרום"}, {"role": "assistant", "content": "פתחתי."}]
+        self.say("אחר כך"); self.system = "S\n" + core.PRIVATE; self.say("סוד גדול"); self.system = "S"; self.past = self.past[:-2]; self.say("סוף")
+        kept = self.core.archive.path.read_text(encoding="utf-8")
+        for words in ("לשמור &lt;b&gt;", "פתח כרום", "סוף"): self.assertIn(words, kept)
+        self.assertNotIn("סוד גדול", kept); self.assertNotIn("סוד גדול", json.dumps(self.core.talk)); self.assertEqual(self.launches(), ["--session-id"])
+        self.assertNotIn(core.PRIVATE, (self.core.folder / "last.json").read_text(encoding="utf-8"))
+
+    def test_continued_in_the_app(self):
+        self.say("היי"); path = core.transcript(self.core.talk["id"])
+        with path.open("a") as file: file.write('{"type":"assistant","uuid":"from-the-app"}\n')
+        self.say("ועכשיו"); self.say("ועוד")
+        self.assertEqual(self.launches()[-1], "--resume"); self.assertEqual(self.launches().count("--resume"), 1)
+
+    def test_work_in_the_background_returns_to_the_same_conversation(self):
+        self.say("היי"); self.say("SLOW"); self.say("בינתיים"); time.sleep(8)
+        self.assertIn("בינתיים", self.say("נו")); self.assertEqual(self.launches(), ["--session-id"])
+
+    def test_pause_and_shorten(self):
+        self.assertEqual(self.core.pause()["id"], ""); self.say("היי"); main = self.core.main
+        main.context, main.used = 10**6, time.monotonic() - 100
+        self.core.keep(floor=5); self.core.shorten(main); time.sleep(.5)
+        self.assertEqual((main.busy, self.core.talk["floor"]), (False, 0)); self.assertIn("ECHO", self.say("עוד"))
+        self.assertEqual(self.core.pause()["id"], self.core.talk["id"]); self.assertIsNone(self.core.main)
+
     def test_strangers_are_refused(self):
         for bad in ({"Authorization": "Bearer x"}, {"Host": "evil.com:8798"}, {"Origin": "https://evil.com"}):
             with self.assertRaises(urllib.error.HTTPError) as e:
@@ -203,7 +240,14 @@ class Setup(unittest.TestCase):
         for about in ("ראשון", "שני"):
             setup_me.write_about(self.folder, about)
         text = (self.folder / "CLAUDE.md").read_text(encoding="utf-8")
-        self.assertTrue(text.startswith("שלי") and "שני" in text and "ראשון" not in text)
+        self.assertTrue("שלי" in text and "שני" in text and "ראשון" not in text and text.count(setup_me.SOUL) == 1)
+        setup_me.write_about(self.folder, "")  # No new profile: the last one stays.
+        self.assertEqual((self.folder / "CLAUDE.md").read_text(encoding="utf-8"), text)
+
+    def test_speed_report_has_numbers_only(self):
+        (self.folder / "deus.log").write_text("INFO Understood after 4.0 s\nsecret words\nINFO Answered after 9.5 s\n", encoding="utf-8")
+        text = setup_me.report_speed(self.folder, self.folder)
+        self.assertTrue("4.0" in text and "9.5" in text and "secret" not in (self.folder / "דוח מהירות.txt").read_text(encoding="utf-8-sig"))
 
     def test_loudness(self):
         import array, math, wave

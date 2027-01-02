@@ -28,9 +28,16 @@ irm https://raw.githubusercontent.com/guynachlieli-maker/prime/claude/magical-pt
 
 הכללים הם רשת ביטחון מפני טעויות והוראות שתולות, ולא ארגז חול.
 
+## השיחה הקבועה והמהירות
+
+- יש שיחה אחת קבועה, בשם "דאוס", ש־Claude Code שומר כמו כל שיחה. היא נשארת פתוחה ברקע, ולכן רק התשובה הראשונה אחרי הפעלה עלולה להיות איטית. הקיצור "השיחה עם דאוס" פותח אותה באפליקציה של Claude, ומה שנכתב שם ממשיך איתו.
+- `Deus\כל השיחות עם דאוס.html` הוא עותק קריא של הכול, לתמיד. מחיקת היסטוריה בחלון לא מוחקת אותו ולא את השיחה ב־Claude Code.
+- מצב פרטי בחלון: לא נשמר באף אחד מהם.
+- `Deus\דוח מהירות.txt` מתעדכן ב"בדיקת דאוס", ומכיל זמנים בלבד.
+
 ## מבנה
 
-- `core/core.py`: השרת המקומי שבין החלון ל־Claude. `core/policy.py`: הקוד המוסרי. `core/hands.py`: קבצים, ביטול ויומן. `core/setup_me.py`: היכרות, בדיקת מיקרופון והורדות. `core/persona.md`: האופי.
+- `core/core.py`: השרת המקומי שבין החלון ל־Claude. `core/policy.py`: הקוד המוסרי. `core/hands.py`: קבצים, ביטול ויומן. `core/setup_me.py`: היכרות, בדיקת מיקרופון והורדות. `core/persona.md` ו־`core/references.md`: האופי והרפרנסים מהסדרה. `core/open_talk.py`: פתיחת השיחה באפליקציה.
 - `skills/`: תדריך בוקר, סידור קבצים, מחקר.
 - הגדרות: `%LOCALAPPDATA%\DeusCore\settings.json`. שם אפשר להחליף מודל (`opus` או `sonnet`).
 - בדיקות: `tests/test_core.py`, ו־`tests/live.py opus` לשיחה אמיתית. GitHub Actions מתקין ובודק על Windows בכל שינוי.

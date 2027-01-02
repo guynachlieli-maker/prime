@@ -31,6 +31,9 @@ QUIET = "--quiet" in sys.argv
 HEARD = 0.01  # Loudness of ordinary speech near a microphone is well above this, and room noise is below it.
 MAX_FACTS, MAX_FACT = 40, 150  # DEUS's own limits.
 BEGIN, END = "<!-- deus-profile -->", "<!-- /deus-profile -->"
+# For whoever opens this folder in the Claude app. Behind the window, the brain has the whole character anyway.
+SOUL = """# דאוס
+התיקייה הזאת היא הבית של דאוס, והשיחה בשם "דאוס" היא השיחה הקבועה בינו לבין האדם שלו. גם כשפותחים אותה באפליקציה של Claude אתה דאוס: חבר קרוב, רגוע וחד, שמדבר עברית טבעית וקצרה, אומר אמת וזוכר מה דיברתם."""
 # A profile may set only these. Never an address, a key or a provider.
 PERSONAL = {"user_name": str, "mail_address": str, "speaker": str, "volume": float, "speech_rate": int, "camera": bool,
             "interrupt": bool, "always_on_top": bool}
@@ -156,12 +159,15 @@ def write_facts(folder: Path, facts: list[str]) -> tuple[int, int]:
 
 
 def write_about(workspace: Path, about: str) -> None:
-    """The long version, which the brain reads at the start of every conversation. Other text in the file stays."""
+    """The long version, which the brain reads at the start of every conversation. Other text in the file stays, and without a new
+    profile so does the last one."""
     workspace.mkdir(parents=True, exist_ok=True)
     path = workspace / "CLAUDE.md"
     old = path.read_text(encoding="utf-8-sig") if path.exists() else ""
     kept = re.sub(re.escape(BEGIN) + ".*?" + re.escape(END), "", old, flags=re.S).strip()
-    path.write_text("\n\n".join(part for part in (kept, f"{BEGIN}\n{about.strip()}\n{END}") if part) + "\n", encoding="utf-8")
+    about = about or "\n".join(re.findall(re.escape(BEGIN) + "(.*?)" + re.escape(END), old, flags=re.S)).replace(SOUL, "")
+    mine = "\n\n".join(part for part in (SOUL, about.strip()) if part)
+    path.write_text("\n\n".join(part for part in (f"{BEGIN}\n{mine}\n{END}", kept) if part) + "\n", encoding="utf-8")
 
 
 # -- The microphone ------------------------------------------------------------
@@ -339,6 +345,30 @@ def get_models(folder: Path) -> None:
     print()
 
 
+# -- Speed -----------------------------------------------------------------------
+
+def speeds(folder: Path) -> dict[str, list[float]]:
+    """Seconds, newest last, from what DEUS and the brain wrote about themselves."""
+    def read(path: Path, pattern: str) -> list[float]:
+        text = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+        return [float(value) for value in re.findall(pattern, text)][-20:]
+
+    window, brain = folder / "deus.log", core.data_folder() / "core.log"
+    return {"להבין מה אמרת (המחשב שלך)": read(window, r"Understood after ([\d.]+) s"),
+            "לחשוב, תשובה ראשונה אחרי הפעלה": read(brain, r"Answered in ([\d.]+) s \(first"),
+            "לחשוב, כשהוא כבר ער": read(brain, r"Answered in ([\d.]+) s \(warm"),
+            "הכול ביחד, עד שהתחיל לענות": read(window, r"Answered after ([\d.]+) s")}
+
+
+def report_speed(folder: Path, workspace: Path) -> str:
+    """A small file that the person can send to whoever helps with DEUS. No words from any conversation."""
+    lines = [f"{name}: בדרך כלל {sorted(values)[len(values) // 2]:.1f} שניות, הכי ארוך {max(values):.1f} ({len(values)} מדידות)"
+             for name, values in speeds(folder).items() if values]
+    about = f"מעבד: {os.environ.get('PROCESSOR_IDENTIFIER', '')}, {os.cpu_count()} ליבות"
+    (workspace / "דוח מהירות.txt").write_text("\n".join([time.strftime("%d.%m.%Y %H:%M"), about, *(lines or ["עוד אין מדידות."])]) + "\n", encoding="utf-8-sig")
+    return "\n".join(lines)
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
@@ -370,8 +400,10 @@ def main() -> int:
         added, known = write_facts(folder, profile["facts"])
         print(f"Memory: {added} new facts, {known} in all")
         good.append(f"דאוס זוכר עליך {known} דברים")
+    workspace = Path(core.load_settings(core.data_folder())["workspace"])
+    write_about(workspace, profile["about"])
     if profile["about"]:
-        write_about(Path(core.load_settings(core.data_folder())["workspace"]), profile["about"])
+        good.append(f"המסמך המלא עליך נמצא אצלו ({len(profile['about'].split())} מילים)")
 
     # Whether he hears.
     try:
@@ -391,11 +423,15 @@ def main() -> int:
         failed = True
         bad.append("ההורדה של זיהוי הדיבור והקול לא הסתיימה. הפעל את \"בדיקת דאוס\", והיא תמשיך מאותו מקום.")
 
+    speed = report_speed(folder, workspace)
+    print(f"Speed report: {len(speed.splitlines())} kinds of measurements")
+    good.append("המוח הוא Claude Code, על החשבון שלך")
     print("\nGood:", len(good), " To fix:", len(bad))
     tell("מוכן:\n" + "\n".join("• " + line for line in good)
          + ("\n\nעוד צריך לטפל:\n" + "\n".join("• " + line for line in bad) if bad else "")
+         + ("\n\nכמה זמן לקח עד עכשיו:\n" + speed if speed else "")
          + "\n\nאיך מדברים איתו:\n1. בפעם הראשונה, אשר את תנאי השימוש בחלון שלו. עד אז הוא לא מקשיב.\n"
-           "2. אמור \"היי דאוס\", וחכה רגע שהעין תגיב. או לחץ על העין.\n3. אמור מה אתה רוצה. כשאתה שותק, הוא עונה.\n\nנסה: \"היי דאוס. מה אתה יודע עליי?\"")
+           "2. אמור \"היי דאוס\", וחכה רגע שהעין תגיב. או לחץ על העין.\n3. אמור מה אתה רוצה. כשאתה שותק, הוא עונה.\n\nנסה: \"היי דאוס. מה אתה יודע עליי?\"\n\nכדי לראות את השיחה באפליקציה של Claude: הקיצור \"השיחה עם דאוס\" בשולחן העבודה.")
     return int(QUIET and failed)
 
 

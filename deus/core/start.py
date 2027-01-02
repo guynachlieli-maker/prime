@@ -21,14 +21,17 @@ def awake(port: int) -> bool:
         return False
 
 
-def main() -> None:
-    port = core.load_settings(core.data_folder())["port"]
+def wake(port: int) -> None:
     if not awake(port):
         subprocess.Popen([sys.executable, str(HERE / "core.py")], creationflags=0x00000008 | 0x08000000, close_fds=True)
         for _ in range(40):
             if awake(port):
                 break
             time.sleep(0.25)
+
+
+def main() -> None:
+    wake(core.load_settings(core.data_folder())["port"])
     window = Path(os.environ["LOCALAPPDATA"]) / "Programs/DEUS/DEUS.exe"
     if window.exists() and "--brain-only" not in sys.argv:
         subprocess.Popen([str(window)], cwd=window.parent)
