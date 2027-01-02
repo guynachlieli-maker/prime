@@ -1,0 +1,40 @@
+"""The hands on a real Windows, in his own Python: every action is done, and its result is looked at."""
+import json, os, subprocess, sys, tempfile, time, traceback
+from pathlib import Path
+home = Path(os.environ["LOCALAPPDATA"]) / "DeusCore"
+sys.path[:0] = [str(home / "body"), str(home / "core")]
+import tools, who, windows
+Path("evidence").mkdir(exist_ok=True); failed = []
+def check(name, do):
+    try: good = do()
+    except Exception: traceback.print_exc(); good = False
+    print("OK  " if good else "FAIL", name, good if good is not True else "", flush=True); failed.extend([] if good else [name])
+class Body:
+    step_aside = capture = lambda *_: None
+hand = tools.Tools(Body(), None, None)
+use = lambda name, **given: json.loads(hand.use(name, given)[0]["text"])
+check("the voiceprint is locked to this user", lambda: who.unlock(who.lock(b"secret")) == b"secret" and b"secret" not in who.lock(b"secret"))
+check("weather", lambda: use("weather", city="תל אביב")["now"])
+check("status", lambda: use("computer_status")["disk_free_gb"] > 0)
+check("clipboard", lambda: use("clipboard", text="שלום דאוס") and use("clipboard")["text"] == "שלום דאוס")
+check("YouTube", lambda: tools.first_video("yoasobi idol"))
+check("open a program", lambda: use("open_app", name="notepad"))
+time.sleep(4); print([(w["title"], w["program"]) for w in windows.windows()])
+check("bring to the front", lambda: "otepad" in use("window", action="front", name="notepad")["front"])
+check("type Hebrew", lambda: use("type_text", text="שלום, אני דאוס. 123")["typed"] == 20)
+time.sleep(1)
+check("read the window", lambda: "אני דאוס" in use("read_window")["text"])
+check("what can be pressed", lambda: [c["name"] for c in windows.controls()][:12])
+check("the name under a point", lambda: (lambda c: windows.name_at(c["x"], c["y"]))(next(c for c in windows.controls() if c["kind"] in ("MenuItem", "Button"))))
+check("see the screen", lambda: len(hand.use("look_at_screen", {})[1]["data"]) > 5000)
+check("keys", lambda: use("press_keys", keys="ctrl+a") and use("press_keys", keys="ctrl+c") and time.sleep(.5) is None and "דאוס" in use("clipboard")["text"])
+check("long text", lambda: use("type_text", text="א" * 300)["typed"] == 300 and time.sleep(.5) is None and "ההה" not in use("clipboard")["text"])
+check("press by name", lambda: use("click", name="File")["clicked"]); use("press_keys", keys="esc")
+check("arrange", lambda: use("window", action="minimize", name="notepad"))
+check("idle time", lambda: windows.idle_seconds() >= 0)
+def sound():
+    try: return use("volume", level=30)["volume"] == 30
+    except OSError as exc: return f"no sound card here ({exc})"
+check("volume", sound)
+subprocess.run(["taskkill", "/IM", "notepad.exe", "/F"], capture_output=True)
+print("failed:", failed); sys.exit(bool(failed))

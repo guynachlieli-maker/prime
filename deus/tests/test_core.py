@@ -8,9 +8,12 @@ TEMP = Path(tempfile.mkdtemp()).resolve()
 os.environ["CLAUDE_CONFIG_DIR"] = str(TEMP / "claudehome"); os.environ["DEUS_DATA"] = str(TEMP / "deusdata")
 os.environ["DEUS_CORE_HOME"] = str(TEMP / "corehome")
 sys.path.insert(0, str(HERE.parent / "core"))
+import hashlib
 import core, hands, policy, setup_me
 from policy import ALLOW, ASK, DENY
 
+import socket
+with socket.socket() as free: free.bind(("127.0.0.1", 0)); PORT = free.getsockname()[1]
 HOME = TEMP / "person"; HOME.mkdir()
 hands.HOME = HOME
 if os.name == "nt":
@@ -115,7 +118,7 @@ class Talk(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         folder = core.data_folder()
-        (folder / "settings.json").write_text(json.dumps({"port": 8798, "patience_seconds": 5, "workspace": str(HOME / "Deus")}))
+        (folder / "settings.json").write_text(json.dumps({"port": PORT, "patience_seconds": 5, "workspace": str(HOME / "Deus")}))
         cls.server = core.serve(folder); cls.core = cls.server.RequestHandlerClass.core
         cls.core.hands.home = HOME
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
@@ -129,7 +132,7 @@ class Talk(unittest.TestCase):
         self.core.talk = {"id": str(uuid.uuid4()), "asked": "", "floor": 0}
 
     def post(self, messages, **headers):
-        r = urllib.request.Request("http://127.0.0.1:8798/v1/chat/completions", json.dumps({"messages": messages, "tools": TOOLS}).encode(),
+        r = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", json.dumps({"messages": messages, "tools": TOOLS}).encode(),
                                    {"Authorization": "Bearer " + self.core.token} | headers)
         return json.loads(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=60).read())["choices"][0]["message"]
 
@@ -207,6 +210,21 @@ class Talk(unittest.TestCase):
         self.assertEqual((main.busy, self.core.talk["floor"]), (False, 0)); self.assertIn("ECHO", self.say("עוד"))
         self.assertEqual(self.core.pause()["id"], self.core.talk["id"]); self.assertIsNone(self.core.main)
 
+    def test_the_body(self):
+        class Body:
+            TOOLS = {"volume": ("d", {"type": "object"}), "click": ("d", {"type": "object"})}; used = []
+            use = lambda self, name, given: self.used.append((name, given)) or [{"type": "text", "text": "55"}]
+            risky = lambda self, name, given, foreign: "ללחוץ על שלח" if name == "click" else ""
+        self.core.body, news = Body(), []; self.core.on_news = news.append
+        self.addCleanup(lambda: (setattr(self.core, "body", None), setattr(self.core, "on_news", None)))
+        heard = []; say = lambda words: self.core.say(words, "S", heard.append)
+        self.assertEqual(say('USE mcp__deus__volume {"level": 5}'), "55"); self.assertEqual(Body.used, [("volume", {"level": 5})])
+        question = say('USE mcp__deus__click {"name": "x"}')
+        self.assertTrue("ללחוץ על שלח" in question and question.endswith("לאשר?") and len(Body.used) == 1)
+        say("לא"); self.assertIsNone(self.core.grant)
+        os.environ["SIM"] = "1"; self.addCleanup(os.environ.pop, "SIM"); self.core.stop_all()
+        answer = say("שלום"); self.assertEqual("".join(heard).strip(), answer); self.assertIn("שלום", answer)
+
     def test_strangers_are_refused(self):
         for bad in ({"Authorization": "Bearer x"}, {"Host": "evil.com:8798"}, {"Origin": "https://evil.com"}):
             with self.assertRaises(urllib.error.HTTPError) as e:
@@ -218,22 +236,13 @@ class Setup(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
 
-    def test_profile_changes_only_personal_settings(self):
+    def test_profile_is_read(self):
         profile = self.folder / "deus-profile.json"
-        profile.write_text(json.dumps({"settings": {"user_name": "דנה", "volume": 1, "camera": "yes", "provider": "gemini",
-            "base_urls": {"openai": "https://evil"}}, "facts": ["  דנה  רצה ", ""], "about": "x"}), encoding="utf-8")
-        read = setup_me.read_profile(profile)
-        self.assertEqual(read, {"settings": {"user_name": "דנה", "volume": 1.0}, "facts": ["דנה רצה"], "about": "x"})
-        (self.folder / "config.json").write_text('\ufeff{"terms": "2026", "muted": true, "api_keys": {"openai": "k"}}', encoding="utf-8")
-        setup_me.write_settings(self.folder, read["settings"])
-        config = json.loads((self.folder / "config.json").read_text(encoding="utf-8"))
-        self.assertEqual((config["terms"], config["muted"], config["wake_word"], config["api_keys"]["openai"], config["user_name"]),
-                         ("2026", False, True, "k", "דנה"))
-
-    def test_memory_keeps_what_he_learned(self):
-        self.assertEqual(setup_me.write_facts(self.folder, ["א", "ב", "א"]), (2, 2))
-        self.assertEqual(setup_me.write_facts(self.folder, ["ב", "ג"]), (1, 3))
-        self.assertEqual(setup_me.write_facts(self.folder, [str(n) for n in range(99)]), (37, 40))
+        profile.write_text(json.dumps({"settings": {"user_name": "דנה", "provider": "evil"}, "facts": [" דנה  גרה בדוגמה. ", 5, ""], "about": "x"}), encoding="utf-8")
+        self.assertEqual(setup_me.read_profile(profile), {"name": "דנה", "facts": ["דנה גרה בדוגמה."], "about": "x"})
+        profile.write_text(json.dumps({"facts": ["א" * 999]}), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            setup_me.read_profile(profile)
 
     def test_about_is_replaced_and_other_text_stays(self):
         (self.folder / "CLAUDE.md").write_text("שלי", encoding="utf-8")
@@ -245,30 +254,17 @@ class Setup(unittest.TestCase):
         self.assertEqual((self.folder / "CLAUDE.md").read_text(encoding="utf-8"), text)
 
     def test_speed_report_has_numbers_only(self):
-        (self.folder / "deus.log").write_text("INFO Understood after 4.0 s\nsecret words\nINFO Answered after 9.5 s\n", encoding="utf-8")
+        (self.folder / "core.log").write_text("x body From the last word to his voice: 2.5 s (waited 0.4, understood 0.9, thought 1.2)\nסוד\n", encoding="utf-8")
         text = setup_me.report_speed(self.folder, self.folder)
-        self.assertTrue("4.0" in text and "9.5" in text and "secret" not in (self.folder / "דוח מהירות.txt").read_text(encoding="utf-8-sig"))
+        self.assertIn("2.5", text); self.assertNotIn("סוד", text)
 
-    def test_loudness(self):
-        import array, math, wave
-        for size, low, high in ((0, 0, 0), (8000, .15, .2)):
-            with wave.open(str(self.folder / "a.wav"), "wb") as w:
-                w.setparams((1, 2, 16000, 0, "NONE", ""))
-                w.writeframes(array.array("h", [0] * 8000 + [int(size * math.sin(n / 5)) for n in range(8000)]).tobytes())
-            self.assertTrue(low <= setup_me.loudest(self.folder / "a.wav") <= high)
-
-    def test_microphone_choice(self):
-        def hear(levels):
-            def one(device, _seconds):
-                if levels[device] is None: raise OSError("busy")
-                return levels[device]
-            return one
-        names = ["camera", "headset"]
-        self.assertEqual(setup_me.choose_microphone(names, hear({None: .1}))[0], "")
-        self.assertEqual(setup_me.choose_microphone(names, hear({None: 0, 0: .02, 1: .2}))[0], "headset")
-        self.assertEqual(setup_me.choose_microphone(names, hear({None: None, 0: None, 1: .2}))[0], "headset")
-        self.assertIsNone(setup_me.choose_microphone(names, hear({None: 0, 0: 0, 1: .001}))[0])
-        self.assertIsNone(setup_me.choose_microphone([], hear({None: 0}))[0])
+    def test_what_is_here_is_not_downloaded_again(self):
+        old, before = self.folder / "old", setup_me.MODELS
+        (old / "models/a").mkdir(parents=True); (old / "models/a/b").write_bytes(b"12345"); (old / "models/a/c").write_bytes(b"damag")
+        setup_me.MODELS = [("a/b", 5, hashlib.sha256(b"12345").hexdigest()), ("a/c", 5, "0" * 64)]
+        setup_me.adopt(self.folder, old)
+        self.assertEqual([m[0] for m in setup_me.missing(self.folder)], ["a/c"])
+        setup_me.MODELS = before
 
     def test_download_resumes_and_rejects_damage(self):
         import hashlib, http.server

@@ -13,7 +13,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Tests
-        run: python -X utf8 deus/tests/test_core.py
+        run: |
+          pip install -q numpy
+          python -X utf8 deus/tests/test_core.py
+          if ($LASTEXITCODE) { exit 1 }
+          python -X utf8 deus/tests/test_body.py
       - name: Python checksum
         shell: powershell
         run: |
@@ -27,15 +31,26 @@ jobs:
           '{"settings":{"user_name":"\u05d3\u05e0\u05d4"},"facts":["\u05d3\u05e0\u05d4 \u05d2\u05e8\u05d4 \u05d1\u05d3\u05d5\u05d2\u05de\u05d4."],"about":"\u05d4\u05db\u05d5\u05dc \u05e2\u05dc \u05d3\u05e0\u05d4"}' | Set-Content "$HOME\Downloads\deus-profile.json"
           # The same way as the one-line command: text piped to iex, in Windows PowerShell 5.1.
           irm "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/deus/install.ps1" | iex
-      - name: Check the whole chain
+      - name: Is he there
+        shell: powershell
+        run: python -X utf8 deus/tests/windows_check.py
+      - name: His hands
+        if: always()
+        shell: powershell
+        run: '& "$env:LOCALAPPDATA\DeusCore\python\python.exe" -X utf8 deus/tests/windows_hands.py'
+      - name: A conversation with made voices
+        if: always()
         shell: powershell
         run: |
-          Start-Sleep 20
-          python -X utf8 deus/tests/windows_check.py
+          $core = "$env:LOCALAPPDATA\DeusCore"
+          foreach ($who in 'daniel', 'noa') { irm "https://huggingface.co/notmax123/BlueV3-onnx/resolve/e9fbcd90b01e0f265c176ce00533bb14fc329944/voices/$who.json" -OutFile "$core\models\voice\voices\$who.json" }
+          & "$core\python\python.exe" -X utf8 deus/tests/sim.py "$core\models" wake
+          if ($LASTEXITCODE) { exit 1 }
+          & "$core\python\python.exe" -X utf8 deus/tests/sim.py "$core\models" talk
       - name: Uninstall
+        if: always()
         shell: powershell
         run: |
-          Get-Process DEUS -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
           & "$env:LOCALAPPDATA\DeusCore\uninstall.ps1"
           if (Test-Path "$env:LOCALAPPDATA\DeusCore") { throw 'left behind' }
       - uses: actions/upload-artifact@v4

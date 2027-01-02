@@ -1,8 +1,8 @@
-"""Deus Core: the brain behind the DEUS window.
+"""Deus Core: the brain.
 
-The window (dor2500/deus-agent, unmodified) is the eye, the ears and the voice. In its settings it
-may talk to any OpenAI-compatible service, and this is one, on this computer only. Behind it runs
-Claude Code, signed in to the user's own account, with their connectors, skills and plugins.
+Behind it runs Claude Code, signed in to the user's own account, with their connectors, skills and plugins.
+In front of it is the body (../body), in the same program, which hears, speaks and acts through say() and TOOLS.
+The older window (dor2500/deus-agent, unmodified) can still use it as an OpenAI-compatible service, on this computer only.
 
 One request of the user may take several HTTP requests: when Claude uses a tool of the window
 (mouse, screen, reminders), it is returned to the window as a tool call, and its result arrives
@@ -41,7 +41,7 @@ import hands as hands_module  # noqa: E402
 import policy  # noqa: E402
 
 log = logging.getLogger("core")
-VERSION = "2.0"
+VERSION = "3.0"
 PORT = 8765
 MAX_BODY_CALLS = 7  # The window gives up after eight rounds, and the last one must be the answer.
 APPROVAL_SECONDS = 180
@@ -54,7 +54,7 @@ YES = {"כן", "כן כן", "מאשר", "מאשרת", "אני מאשר", "אני
        "כן תעשה", "כן תעשה את זה", "תעשה את זה", "קדימה", "כן קדימה", "בצע", "כן בצע", "דאוס כן", "כן דאוס", "יאללה כן"}
 STOP = {"עצור הכל", "עצור הכול", "תעצור הכל", "תעצור הכול", "דאוס עצור הכל", "דאוס עצור הכול"}
 
-SETUP = "המוח שלי עוד לא מחובר. פתח את הקיצור חיבור דאוס שבשולחן העבודה, והתחבר לחשבון Claude שלך."
+SETUP = "המוח שלי עוד לא מחובר. פתח את הקיצור חיבור דאוס שבשולחן העבודה, והתחבר לחשבון קלוד שלך."
 DEFAULTS = {"port": PORT, "token": "", "model": "opus", "fallback": "sonnet", "effort": "low", "patience_seconds": 60, "workspace": ""}
 
 
@@ -244,7 +244,7 @@ class Session:
         saved = ["--no-session-persistence"]
         if self.lasting:
             saved = ["--resume" if transcript(talk) else "--session-id", talk, "--name", TITLE]
-        return [core.claude, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+        return [core.claude, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
                 "--system-prompt-file", at["persona"], "--mcp-config", at["mcp"], "--settings", at["settings"],
                 "--setting-sources", "user,project", "--permission-mode", "default",
                 "--permission-prompt-tool", "mcp__deus__approve", "--disallowedTools", "AskUserQuestion",
@@ -262,6 +262,8 @@ class Session:
                 event = json.loads(line)
             except ValueError:
                 continue
+            if event.get("type") == "stream_event":
+                self._piece(event)
             if event.get("type") == "assistant":
                 self.answers.add(event.get("uuid"))
                 used = event.get("message", {}).get("usage") or {}
@@ -274,6 +276,17 @@ class Session:
         if not self.closed:
             self._finish(f"exit {code} {''.join(self.errors)}", True)
         self.close()
+
+    def _piece(self, event: dict) -> None:
+        """Words of the answer, as they are written. Once we ask for an approval, only our own question is said."""
+        inner = event.get("event") or {}
+        delta = inner.get("delta") or {}
+        if event.get("parent_tool_use_id") or self.quiet or self.question or self.background or self.stopped:
+            return
+        if inner.get("type") == "content_block_delta" and delta.get("type") == "text_delta":
+            self.events.put(("text", delta.get("text", "")))
+        elif inner.get("type") == "content_block_stop":
+            self.events.put(("text", "\n"))
 
     def _finish(self, text: str, failed: bool) -> None:
         if not self.busy:
@@ -344,6 +357,10 @@ class Session:
         """The moral code, for every tool and before it runs."""
         core = self.core
         verdict = policy.judge(tool, given, hands_module.HOME, self.turn <= self.foreign_until, self.names)
+        reason = ""
+        if verdict == policy.ALLOW and core.body and tool.startswith("mcp__deus__"):
+            reason = core.body.risky(tool.removeprefix("mcp__deus__"), given, self.turn <= self.foreign_until)
+            verdict = policy.ASK if reason else verdict
         if verdict == policy.ASK and core.spend_grant(fingerprint(tool, given)):
             verdict = "approved"
         if verdict == policy.ASK and self.question:
@@ -352,7 +369,9 @@ class Session:
         if verdict == policy.DENY:
             return False, "Forbidden by the moral code: passwords, keys, disks or the guard itself. Tell the user plainly."
         if verdict == policy.ASK:
-            self.question = policy.question(tool, given)
+            self.question = policy.question(tool, given, reason)
+            if self.tools:  # The older window hears an answer only after his name.
+                self.question += " אמור: דאוס, כן."
             if self.background:
                 self.question = "בעבודה ברקע נדרש אישור. " + self.question
             core.pending = (fingerprint(tool, given), tool, given, time.monotonic() + APPROVAL_SECONDS)
@@ -434,6 +453,8 @@ class Core:
         self.pending: tuple[str, str, dict, float] | None = None
         self.grant: tuple[str, float] | None = None
         self.last = ""
+        self.body = None  # The body sets it: its TOOLS, use(name, given) and risky(name, given, foreign).
+        self.on_news = None  # Called with what finished in the background.
         self.news: list[str] = []  # What finished in the background since the last answer.
         self.lock = threading.RLock()
         shutil.rmtree(folder / "run", ignore_errors=True)
@@ -547,12 +568,16 @@ class Core:
 
     def background_done(self, session: Session, answer: str) -> None:
         with self.lock:
-            self.news.append(f"על הבקשה \"{session.asked[:200]}\": {answer}")
+            if not self.on_news or session is not self.main:  # He remembers what he did in this same conversation.
+                self.news.append(f"על הבקשה \"{session.asked[:200]}\": {answer}")
             session.background = False
         if not session.private:
             self.archive.add([("assistant", answer, time.time())])
         self.hands.log("background", {"finished": session.asked[:200]}, "done")
-        hands_module.notify(answer)
+        if self.on_news:
+            self.on_news(answer)
+        else:
+            hands_module.notify(answer)
         if session is not self.main:
             threading.Thread(target=session.close, daemon=True).start()
 
@@ -579,6 +604,21 @@ class Core:
             if isinstance(session, str):
                 return {"role": "assistant", "content": session}
         return self._wait(session, keep_alive)
+
+    def say(self, words: str, system: str, on_text, pictures: list[dict] = (), private: bool = False) -> str:
+        """What the body asks. on_text gets the words of the answer while they are written. Returns the whole answer."""
+        content = [{"type": "text", "text": words}, *({"type": "image_url", "image_url": {"url": p}} for p in pictures)]
+        messages = [{"role": "system", "content": system + (f"\n{PRIVATE}" if private else "")}, {"role": "user", "content": content}]
+        session = self._begin(messages, [])
+        if isinstance(session, str):
+            return session
+        return self._wait(session, lambda: None, on_text)["content"]
+
+    def hush(self) -> None:
+        """Stop the answer that is being written. The conversation goes on."""
+        for session in (self.main, self.side):
+            if session and session.busy and not session.background and not session.quiet:
+                session.interrupt()
 
     def _begin(self, messages: list[dict], tools: list[dict]) -> "Session | str":
         words = text_of(messages[-1]["content"]).strip()
@@ -620,7 +660,7 @@ class Core:
                 past = "\n".join(f"{'המשתמש' if m['role'] == 'user' else 'דאוס'}: {text_of(m['content'])}" for m in missed)
                 note = f"\n[השיחה בחלון עד כה, לידיעתך:\n{past[-12000:]}]" + note
             if self.news:
-                note += "\n[הסתיים ברקע, וצריך לספר לו בקצרה: " + " | ".join(self.news)[:4000] + "]"
+                note += f"\n[הסתיים ברקע, ו{'כבר סיפרת לו' if self.on_news else 'צריך לספר לו בקצרה'}: " + " | ".join(self.news)[:4000] + "]"
                 self.news = []
             if seen:
                 session.foreign_until = session.turn + 2
@@ -652,7 +692,7 @@ class Core:
                              + [("user", session.asked, now), ("assistant", answer, now)])
             session.missed = []
 
-    def _wait(self, session: Session, keep_alive) -> dict:
+    def _wait(self, session: Session, keep_alive, on_text=None) -> dict:
         events, deadline = session.events, time.monotonic() + self.settings["patience_seconds"]
         while True:
             try:
@@ -670,6 +710,10 @@ class Core:
                     self._save(session, later)
                     return {"role": "assistant", "content": later}
                 continue
+            if kind == "text":
+                if on_text:
+                    on_text(value)
+                continue
             if kind == "answer" and not value:
                 return {"role": "assistant", "content": "עצרתי."}
             if kind == "answer":
@@ -677,8 +721,9 @@ class Core:
                 return {"role": "assistant", "content": value}
             calls = [value]
             time.sleep(0.05)  # Tools that Claude started together go together.
-            while not events.empty() and events.queue[0][0] == "call":
-                calls.append(events.get()[1])
+            while not events.empty() and events.queue[0][0] in ("call", "text"):
+                kind, more = events.get()
+                calls += [more] if kind == "call" else []
             return {"role": "assistant", "content": None, "tool_calls": [
                 {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": json.dumps(c.arguments, ensure_ascii=False)}}
                 for c in calls]}
@@ -699,6 +744,8 @@ class Core:
             tools = [{"name": n, "description": d, "inputSchema": s} for n, (d, s) in hands_module.TOOLS.items()]
             tools += [{"name": t["function"]["name"], "description": t["function"]["description"],
                        "inputSchema": t["function"]["parameters"]} for t in session.tools]
+            if self.body and not session.tools:
+                tools += [{"name": n, "description": d, "inputSchema": s} for n, (d, s) in self.body.TOOLS.items()]
             tools.append({"name": "approve", "description": "Used by the system only.", "inputSchema": {"type": "object"}})
             return answer | {"result": {"tools": tools}}
         if method == "tools/call":
@@ -719,6 +766,8 @@ class Core:
         elif name == "notify":
             hands_module.notify(given["text"])
             result = {"shown": True}
+        elif self.body and not session.tools and name in self.body.TOOLS:
+            return self.body.use(name, given)
         elif name in hands_module.TOOLS:
             result = getattr(self.hands, name)(**given)
         elif name in session.names:
@@ -767,6 +816,10 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(raw)
             if self.path == "/v1/chat/completions":
                 self._chat(body)
+            elif self.path == "/body" and self.core.body:
+                if body.get("do"):
+                    self.core.body.key(body["do"])
+                self._json(200, self.core.body.report())
             elif self.path == "/pause":
                 self._json(200, self.core.pause())
             elif area == "gate":

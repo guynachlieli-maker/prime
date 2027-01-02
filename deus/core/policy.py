@@ -139,7 +139,7 @@ def judge(tool: str, given: dict, home: Path, foreign: bool = False, body: froze
 def brings_outside(tool: str) -> bool:
     """Whether the result of a tool was written by somebody else."""
     return tool in ("WebFetch", "WebSearch", "mcp__deus__read_mail", "mcp__deus__read_message",
-                    "mcp__deus__look_at_screen", "mcp__deus__read_calendar") or (
+                    "mcp__deus__look_at_screen", "mcp__deus__read_calendar", "mcp__deus__read_window", "mcp__deus__clipboard") or (
         tool.startswith("mcp__") and not tool.startswith("mcp__deus__") and bool(_OUTSIDE.search(tool)))
 
 
@@ -148,9 +148,11 @@ def _short(text: object, size: int = 160) -> str:
     return text if len(text) <= size else text[:size] + "..."
 
 
-def question(tool: str, given: dict) -> str:
+def question(tool: str, given: dict, reason: str = "") -> str:
     """What the user hears. Built here from the real arguments, never from the AI's description."""
-    if tool in ("Bash", "PowerShell"):
+    if reason:
+        what = reason  # The body looked at the screen, and says what would really happen.
+    elif tool in ("Bash", "PowerShell"):
         what = f"להריץ במחשב את הפקודה: {_short(given.get('command'))}"
     elif _paths(given):
         what = f"לשנות את הקובץ {os.path.basename(_paths(given)[0].replace(chr(92), '/'))} במקום רגיש: {_short(_paths(given)[0])}"
@@ -167,4 +169,4 @@ def question(tool: str, given: dict) -> str:
         service = pieces[1].removeprefix("claude_ai_").replace("_", " ") if len(pieces) > 2 else tool
         details = ", ".join(f"{key}: {_short(value, 90)}" for key, value in given.items() if value not in ("", None, [], {}))
         what = f"{verb} ב-{service}. {details}"
-    return f"אני צריך את האישור שלך. {what}. לאשר? אמור: דאוס, כן."
+    return f"אני צריך את האישור שלך. {what}. לאשר?"

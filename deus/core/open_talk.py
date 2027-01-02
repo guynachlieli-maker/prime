@@ -7,14 +7,15 @@ import json
 import os
 import subprocess
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parent / "body")]
 
 import core  # noqa: E402
-import start  # noqa: E402
+import watch  # noqa: E402
 
 
 def tell(text: str) -> None:
@@ -32,7 +33,12 @@ def let_go(settings: dict) -> dict:
 
 def main() -> None:
     settings = core.load_settings(core.data_folder())
-    start.wake(settings["port"])
+    if not watch.knock(""):
+        subprocess.Popen([sys.executable, str(HERE.parent / "body/watch.py"), "--quiet"], close_fds=True)
+        for _ in range(60):
+            time.sleep(0.5)
+            if watch.knock(""):
+                break
     talk = let_go(settings)
     if talk.get("busy"):
         tell("דאוס באמצע עבודה. נסה שוב כשיסיים.")

@@ -1,25 +1,20 @@
-"""Makes Deus hear, and tells him who his person is. Run by the installer, and by the shortcut "בדיקת דאוס".
+"""Gives Deus what he is made of, and tells him who his person is. Run by the installer, and by the shortcut "בדיקת דאוס".
 
-1. The private profile (deus-profile.json, which never leaves this computer) goes into DEUS's settings and memory.
-2. The microphone is tried for real, and the one that hears best is chosen.
-3. The speech and voice files that DEUS needs are downloaded into its own folder, each checked byte by byte.
+1. The Python packages and the speech, voice and hearing models, each checked byte by byte. What an older DEUS already has is used.
+2. The private profile (deus-profile.json, which never leaves this computer) goes into his memory.
 
-DEUS must be closed: it writes its settings back while it is open. Needs only the standard library.
+Everything continues from where it stopped. Needs only the standard library.
 """
 
-import array
 import hashlib
 import json
-import math
 import os
 import re
 import shutil
-import sqlite3
 import sys
 import time
 import urllib.request
-import wave
-from contextlib import closing
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -28,28 +23,22 @@ sys.path.insert(0, str(HERE))
 import core  # noqa: E402
 
 QUIET = "--quiet" in sys.argv
-HEARD = 0.01  # Loudness of ordinary speech near a microphone is well above this, and room noise is below it.
-MAX_FACTS, MAX_FACT = 40, 150  # DEUS's own limits.
+MAX_FACT = 300
 BEGIN, END = "<!-- deus-profile -->", "<!-- /deus-profile -->"
-# For whoever opens this folder in the Claude app. Behind the window, the brain has the whole character anyway.
+# For whoever opens this folder in the Claude app. When he speaks, the brain has the whole character anyway.
 SOUL = """# דאוס
 התיקייה הזאת היא הבית של דאוס, והשיחה בשם "דאוס" היא השיחה הקבועה בינו לבין האדם שלו. גם כשפותחים אותה באפליקציה של Claude אתה דאוס: חבר קרוב, רגוע וחד, שמדבר עברית טבעית וקצרה, אומר אמת וזוכר מה דיברתם."""
-# A profile may set only these. Never an address, a key or a provider.
-PERSONAL = {"user_name": str, "mail_address": str, "speaker": str, "volume": float, "speech_rate": int, "camera": bool,
-            "interrupt": bool, "always_on_top": bool}
-# Without these DEUS is deaf, or forgets.
-NEEDED = {"stt_provider": "local", "wake_word": True, "muted": False, "private": False, "local_only": False}
-
 _HE = "https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ct2/resolve/72ad623a37947395efcc3933132353790e5a12f5/"
-_WAKE = "https://huggingface.co/Systran/faster-whisper-tiny.en/resolve/0d3d19a32d3338f10357c0889762bd8d64bbdeba/"
 _VOICE = "https://huggingface.co/notmax123/BlueV3-onnx/resolve/e9fbcd90b01e0f265c176ce00533bb14fc329944/"
 _NIKUD = "https://huggingface.co/notmax123/RenikudPlus/resolve/679c56ca449d41873fb8ff7711ddf7563d28198f/model_int8.onnx"
-# The same files, sizes and SHA-256 as the button in DEUS's settings (v1.12.1). Small ones first.
+_ONE = {
+    "speaker.onnx": "https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/resolve/f0c48c298fd835726c27956a5d617bad7115627e/voxceleb_resnet34_LM.onnx",
+    "turn.onnx": "https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/f766f81d3cfdf7737ac64aad813d91bbfd56bf93/smart-turn-v3.2-cpu.onnx",
+    "wake/embedding.onnx": "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/embedding_model.onnx",
+    "wake/mel.onnx": "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/melspectrogram.onnx",
+}
+# Name, size and SHA-256. Small ones first.
 MODELS = [
-    ("whisper-wake/config.json", 2317, "14b1b421a90349bc551b881461426b561a874049cb9e4c4864f2ca384f6a7cc5"),
-    ("whisper-wake/tokenizer.json", 2128466, "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df"),
-    ("whisper-wake/vocabulary.txt", 422309, "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf"),
-    ("whisper-wake/model.bin", 75537502, "1a5afae06a4db91c975c9a9d78be5cc110ee4ea022ad57d55492e4550e936b2a"),
     ("whisper-he/config.json", 1405, "c805eff43fc2a1d00d5cfa315e4b2230895f34994257c185959808a116e7c4f0"),
     ("whisper-he/preprocessor_config.json", 357, "654cf18d3e163b948ceaf9766da56ce0b52de265d58673cf61c9376f126bd499"),
     ("whisper-he/tokenizer.json", 2710337, "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"),
@@ -68,24 +57,23 @@ MODELS = [
     ("voice/onnx/vector_estimator.int8.onnx", 66080072, "0f9ac63e1e501a1b4996d508b2c3b1aeb5d4ff4b4e91aa5e46fdbe9dc967f61e"),
     ("voice/onnx/vocab.json", 3382, "9cf96e595f62ea8a36d3be6724b06fb821614c2938d0724852d1a25feff5bad5"),
     ("voice/onnx/vocoder.onnx", 101428551, "054a700e9ef17d43de203212dca335fa2cd000cd9ca7701df49fcc544b49ccbe"),
-    ("voice/voices/adam.json", 288306, "6b296fe8cb515aca19c5e6accdfc755fe9450867cdd2c4a223414b8e7a734d03"),
     ("voice/voices/david.json", 288731, "07a2f81ac84142602c1c90dcea254af5c8497c4f116f71b2aaa403764c795945"),
     ("voice/voices/michael.json", 288321, "6ddf319b702b438cc500bee7b85be47cc42d1259282b91428679636e37b2cd91"),
-    ("voice/voices/noa.json", 287992, "34fea6e7746dc16399640604c8de87564bd759659ee91c536c1d30a3e9bab49d"),
+    ("voice/voices/jonathan.json", 288527, "90f38ae4f18f585419c2705ed5ce0099a4e591258f75d5e872536318ff16bcd9"),
+    ("wake/mel.onnx", 1087958, "ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f"),
+    ("wake/embedding.onnx", 1326578, "70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f"),
+    ("turn.onnx", 8679182, "2bb026316b14a660486a75b1733cd3fbab8c2fd0314dc9af7be49f8cca967e4f"),
+    ("speaker.onnx", 26530309, "7bb2f06e9df17cdf1ef14ee8a15ab08ed28e8d0ef5054ee135741560df2ec068"),
 ]
 
 
 def url_of(name: str) -> str:
+    if name in _ONE:
+        return _ONE[name]
     folder, rest = name.split("/", 1)
     if rest == "frontend/renikud/model.onnx":
         return _NIKUD
-    return {"whisper-he": _HE, "whisper-wake": _WAKE, "voice": _VOICE}[folder] + rest
-
-
-def deus_folder() -> Path:
-    folder = Path(os.environ.get("DEUS_DATA") or Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "DEUS")
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
+    return {"whisper-he": _HE, "voice": _VOICE}[folder] + rest
 
 
 def tell(text: str) -> None:
@@ -122,40 +110,13 @@ def find_profile() -> Path | None:
 
 def read_profile(path: Path) -> dict:
     given = json.loads(path.read_text(encoding="utf-8-sig"))
-    settings = {}
-    for name, kind in PERSONAL.items():
-        value = given.get("settings", {}).get(name)
-        if kind is float and type(value) is int:
-            value = float(value)
-        if type(value) is kind:
-            settings[name] = value
+    name = given.get("settings", {}).get("user_name", "")
     facts = [" ".join(fact.split()) for fact in given.get("facts", []) if isinstance(fact, str) and fact.strip()]
     too_long = [fact for fact in facts if len(fact) > MAX_FACT]
     if too_long:
         raise ValueError(f"A fact is too long: {too_long[0][:60]}")
     about = given.get("about", "")
-    return {"settings": settings, "facts": facts, "about": about if isinstance(about, str) else ""}
-
-
-def write_settings(folder: Path, personal: dict) -> None:
-    path = folder / "config.json"
-    config = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
-    config.update(personal)
-    config.update(NEEDED)
-    fresh = path.with_suffix(".new")
-    fresh.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(fresh, path)
-
-
-def write_facts(folder: Path, facts: list[str]) -> tuple[int, int]:
-    """Adds what is new and keeps what DEUS learned by itself. Returns how many were added and how many he knows."""
-    path = folder / "history.db"
-    with closing(sqlite3.connect(path)) as db, db:
-        db.execute("CREATE TABLE IF NOT EXISTS facts (id INTEGER PRIMARY KEY, content TEXT NOT NULL, created REAL NOT NULL)")
-        known = [row[0] for row in db.execute("SELECT content FROM facts")]
-        new = [fact for fact in dict.fromkeys(facts) if fact not in known][:max(0, MAX_FACTS - len(known))]
-        db.executemany("INSERT INTO facts (content, created) VALUES (?, ?)", [(fact, time.time()) for fact in new])
-        return len(new), len(known) + len(new)
+    return {"name": name if isinstance(name, str) else "", "facts": facts, "about": about if isinstance(about, str) else ""}
 
 
 def write_about(workspace: Path, about: str) -> None:
@@ -170,116 +131,7 @@ def write_about(workspace: Path, about: str) -> None:
     path.write_text("\n\n".join(part for part in (f"{BEGIN}\n{mine}\n{END}", kept) if part) + "\n", encoding="utf-8")
 
 
-# -- The microphone ------------------------------------------------------------
-
-def loudest(path: Path) -> float:
-    """The loudest tenth of a second, from 0 to 1."""
-    with wave.open(str(path), "rb") as sound:
-        rate = sound.getframerate()
-        samples = array.array("h", sound.readframes(sound.getnframes()))
-    step = max(1, rate // 10)
-    blocks = [samples[i:i + step] for i in range(0, max(0, len(samples) - step + 1), step)]
-    return max((math.sqrt(sum(s * s for s in block) / len(block)) / 32768 for block in blocks), default=0.0)
-
-
-def microphones() -> list[str]:
-    """Names as DEUS knows them: the same Windows list, cut at 31 letters."""
-    if os.name != "nt":
-        return []
-    import ctypes
-    from ctypes import wintypes
-
-    class Caps(ctypes.Structure):
-        _fields_ = [("mid", wintypes.WORD), ("pid", wintypes.WORD), ("version", wintypes.UINT),
-                    ("name", wintypes.WCHAR * 32), ("formats", wintypes.DWORD), ("channels", wintypes.WORD),
-                    ("reserved", wintypes.WORD)]
-
-    names = []
-    for index in range(ctypes.windll.winmm.waveInGetNumDevs()):
-        caps = Caps()
-        ctypes.windll.winmm.waveInGetDevCapsW(ctypes.c_size_t(index), ctypes.byref(caps), ctypes.sizeof(caps))
-        names.append(caps.name.strip())
-    return names
-
-
-def listen(device: int | None, seconds: float) -> float:
-    """Record for a moment, measure, and delete. None is the microphone Windows uses by default."""
-    import ctypes
-    target = core.data_folder() / "microphone-test.wav"
-
-    def mci(command: str) -> None:
-        code = ctypes.windll.winmm.mciSendStringW(command, None, 0, None)
-        if code:
-            reason = ctypes.create_unicode_buffer(256)
-            ctypes.windll.winmm.mciGetErrorStringW(code, reason, 256)
-            raise OSError(f"{command.split()[0]}: {reason.value}")
-
-    mci("open new type waveaudio alias deusmic")
-    try:
-        mci("set deusmic time format ms bitspersample 16 channels 1 samplespersec 16000 bytespersec 32000 alignment 2")
-        if device is not None:
-            mci(f"set deusmic input {device}")
-        mci("record deusmic")
-        time.sleep(seconds)
-        mci("stop deusmic")
-        mci(f'save deusmic "{target}"')
-        return loudest(target)
-    finally:
-        ctypes.windll.winmm.mciSendStringW("close deusmic", None, 0, None)
-        target.unlink(missing_ok=True)
-
-
-def choose_microphone(names: list[str], hear) -> tuple[str | None, list[str]]:
-    """The name to save ("" is the Windows default, None is none that hears), and what was measured."""
-    notes = []
-
-    def level(device: int | None, seconds: float) -> float:
-        label = "default" if device is None else names[device]
-        try:
-            value = hear(device, seconds)
-        except OSError as exc:
-            notes.append(f"{label}: {exc}")
-            return 0.0
-        notes.append(f"{label}: {value:.4f}")
-        return value
-
-    if level(None, 5) >= HEARD:
-        return "", notes
-    levels = [level(index, 3) for index in range(len(names))]
-    best = max(range(len(names)), key=levels.__getitem__, default=None)
-    return (names[best] if best is not None and levels[best] >= HEARD else None), notes
-
-
-def check_microphone(folder: Path) -> bool:
-    names = microphones()
-    print("Microphones:", names or "none")
-    if not names:
-        tell("Windows לא מוצא שום מיקרופון במחשב.\n\nחבר מיקרופון או אוזניות עם מיקרופון, ואז הפעל את הקיצור \"בדיקת דאוס\" שבשולחן העבודה.")
-        return False
-    chosen = None
-    for attempt in range(2):
-        tell("בוא נבדוק שדאוס שומע אותך.\n\nלחץ אישור, ומיד דבר בקול רגיל, בלי להפסיק, עד שתופיע ההודעה הבאה. אפשר פשוט לספור עד עשרים.")
-        print("Listening. Please keep talking...")
-        chosen, notes = choose_microphone(names, listen)
-        print("  " + "\n  ".join(notes))
-        if chosen is not None or attempt:
-            break
-        if QUIET:
-            break
-        os.startfile("ms-settings:privacy-microphone")
-        tell("לא שמעתי כלום. בדרך כלל הסיבה היא ש-Windows חוסם את המיקרופון.\n\nפתחתי לך את ההגדרה. הדלק שם את שלושת המתגים:\n"
-             "1. גישה למיקרופון\n2. אפשר לאפליקציות לגשת למיקרופון\n3. אפשר לאפליקציות שולחן עבודה לגשת למיקרופון (למטה)\n\n"
-             "בדוק גם שהמיקרופון לא מושתק בכפתור במקלדת או באוזניות. אחר כך לחץ אישור, וננסה שוב.")
-    if chosen is None:
-        return False
-    path = folder / "config.json"
-    config = json.loads(path.read_text(encoding="utf-8-sig"))
-    config["microphone"] = chosen
-    path.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
-    return True
-
-
-# -- Ears and voice ------------------------------------------------------------
+# -- Downloads --------------------------------------------------------------------
 
 def digest(path: Path) -> str:
     with path.open("rb") as file:
@@ -322,6 +174,50 @@ def fetch(url: str, target: Path, size: int, sha256: str, progress) -> None:
     raise OSError(f"{target.name} could not be downloaded")
 
 
+def adopt(folder: Path, old: Path) -> None:
+    """Large files that the older DEUS has already downloaded, without another copy of them."""
+    for name, size, sha256 in missing(folder):
+        there, here = old / "models" / name, folder / "models" / name
+        if there.exists() and there.stat().st_size == size and digest(there) == sha256:
+            here.parent.mkdir(parents=True, exist_ok=True)
+            here.unlink(missing_ok=True)
+            try:
+                os.link(there, here)
+            except OSError:
+                shutil.copy2(there, here)
+
+
+def get_packages(folder: Path, python: Path) -> None:
+    """The Python packages, into a folder of their own that is used only when it is whole."""
+    listed = (HERE.parent / "body/packages.json").read_bytes()
+    place = folder / ("packages-" + hashlib.sha256(listed).hexdigest()[:10])
+    if not place.exists():
+        fresh, files = folder / "packages-new", json.loads(listed)
+        shutil.rmtree(fresh, ignore_errors=True)
+        total, done = sum(size for _, size, _ in files), 0
+        for url, size, sha256 in files:
+            wheel = folder / "download" / url.rsplit("/", 1)[1]
+            fetch(url, wheel, size, sha256, lambda _have: None)
+            with zipfile.ZipFile(wheel) as packed:
+                packed.extractall(fresh)
+            wheel.unlink()
+            done += size
+            print(f"\rDownloading parts: {done * 100 // total}%   ", end="", flush=True)
+        for data in fresh.glob("*.data"):  # Some packages keep their files one floor lower.
+            for part in ("purelib", "platlib"):
+                if (data / part).is_dir():
+                    shutil.copytree(data / part, fresh, dirs_exist_ok=True)
+        os.replace(fresh, place)
+        print()
+    for library in (place / "PySide6").glob("*140*.dll"):  # Microsoft's runtime, for computers that never needed it.
+        if not (python / library.name).exists():
+            shutil.copy2(library, python / library.name)
+    (python / "python312._pth").write_text(f"python312.zip\n.\n{place}\n", encoding="utf-8")
+    for old in folder.glob("packages-*"):
+        if old != place:
+            shutil.rmtree(old, ignore_errors=True)
+
+
 def get_models(folder: Path) -> None:
     todo = missing(folder)
     total, done = sum(size for _, size, _ in todo), 0
@@ -347,47 +243,36 @@ def get_models(folder: Path) -> None:
 
 # -- Speed -----------------------------------------------------------------------
 
-def speeds(folder: Path) -> dict[str, list[float]]:
-    """Seconds, newest last, from what DEUS and the brain wrote about themselves."""
-    def read(path: Path, pattern: str) -> list[float]:
-        text = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
-        return [float(value) for value in re.findall(pattern, text)][-20:]
-
-    window, brain = folder / "deus.log", core.data_folder() / "core.log"
-    return {"להבין מה אמרת (המחשב שלך)": read(window, r"Understood after ([\d.]+) s"),
-            "לחשוב, תשובה ראשונה אחרי הפעלה": read(brain, r"Answered in ([\d.]+) s \(first"),
-            "לחשוב, כשהוא כבר ער": read(brain, r"Answered in ([\d.]+) s \(warm"),
-            "הכול ביחד, עד שהתחיל לענות": read(window, r"Answered after ([\d.]+) s")}
-
-
 def report_speed(folder: Path, workspace: Path) -> str:
-    """A small file that the person can send to whoever helps with DEUS. No words from any conversation."""
-    lines = [f"{name}: בדרך כלל {sorted(values)[len(values) // 2]:.1f} שניות, הכי ארוך {max(values):.1f} ({len(values)} מדידות)"
-             for name, values in speeds(folder).items() if values]
+    """A small file that the person can send to whoever helps with Deus. No words from any conversation."""
+    path = folder / "core.log"
+    text = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+    found = re.findall(r"his voice: ([\d.]+) s \(waited ([\d.]+), understood ([\d.]+), thought ([\d.]+)\)", text)[-40:]
+    names = ("הכול ביחד, מהמילה האחרונה שלך עד שהוא מדבר", "לחכות לראות שסיימת", "להבין מה אמרת (המחשב שלך)", "לחשוב")
+    lines = []
+    for name, values in zip(names, zip(*found)):
+        values = sorted(map(float, values))
+        lines.append(f"{name}: בדרך כלל {values[len(values) // 2]:.1f} שניות, הכי ארוך {values[-1]:.1f} ({len(values)} מדידות)")
     about = f"מעבד: {os.environ.get('PROCESSOR_IDENTIFIER', '')}, {os.cpu_count()} ליבות"
-    (workspace / "דוח מהירות.txt").write_text("\n".join([time.strftime("%d.%m.%Y %H:%M"), about, *(lines or ["עוד אין מדידות."])]) + "\n", encoding="utf-8-sig")
+    eye = re.findall(r"The eye is open: (.*)", text)[-1:]
+    (workspace / "דוח מהירות.txt").write_text("\n".join(
+        [time.strftime("%d.%m.%Y %H:%M"), about, *("מסך: " + e for e in eye), *(lines or ["עוד אין מדידות."])]) + "\n", encoding="utf-8-sig")
     return "\n".join(lines)
 
 
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
-    folder, good, bad, failed = deus_folder(), [], [], False
-    while os.name == "nt" and is_open():
-        if QUIET:
-            print("DEUS is open")
-            return 1
-        tell("דאוס פתוח, ולכן אי אפשר לשנות לו הגדרות.\n\nסגור אותו, גם מהסמל שליד השעון (לחיצה ימנית ואז יציאה), ואז לחץ אישור.")
-    for name in ("config.json", "history.db"):
-        if (folder / name).exists():
-            shutil.copy2(folder / name, core.data_folder() / f"before-{name}")
+    folder, good, bad, failed = core.data_folder(), [], [], False
+    old = Path(os.environ.get("DEUS_DATA") or Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "DEUS")
+    workspace = Path(core.load_settings(folder)["workspace"])
 
     # Who the person is.
     path = find_profile()
-    if path is None and not QUIET and not (Path.home() / "Deus/CLAUDE.md").exists():
+    if path is None and not QUIET and not (workspace / "CLAUDE.md").exists():
         tell("לא מצאתי את הקובץ deus-profile.json עם כל מה שדאוס צריך לדעת עליך.\n\nשמור אותו בתיקיית ההורדות, ואז לחץ אישור. אם אין לך קובץ, פשוט לחץ אישור.")
         path = find_profile()
-    profile = {"settings": {}, "facts": [], "about": ""}
+    profile = {"name": "", "facts": [], "about": ""}
     if path:
         try:
             profile = read_profile(path)
@@ -395,55 +280,40 @@ def main() -> int:
             print("The profile could not be read:", exc)
             failed = True
             bad.append("הקובץ עם הפרטים שלך לא נקרא. הורד אותו שוב.")
-    write_settings(folder, profile["settings"])
-    if profile["facts"]:
-        added, known = write_facts(folder, profile["facts"])
-        print(f"Memory: {added} new facts, {known} in all")
-        good.append(f"דאוס זוכר עליך {known} דברים")
-    workspace = Path(core.load_settings(core.data_folder())["workspace"])
+    sys.path.insert(0, str(HERE.parent / "body"))
+    import tools
+    memory = tools.Memory(folder, old)
+    memory.store.value["name"] = memory.name or profile["name"]
+    added = memory.add(profile["facts"])
+    print(f"Memory: {added} new facts, {len(memory.store.value['facts'])} in all")
+    if memory.store.value["facts"]:
+        good.append(f"דאוס זוכר עליך {len(memory.store.value['facts'])} דברים")
     write_about(workspace, profile["about"])
-    if profile["about"]:
-        good.append(f"המסמך המלא עליך נמצא אצלו ({len(profile['about'].split())} מילים)")
 
-    # Whether he hears.
     try:
-        heard = check_microphone(folder)
-    except Exception as exc:  # A strange sound driver must not stop the rest.
-        print("The microphone test failed:", exc)
-        heard = False
-    (good if heard else bad).append("המיקרופון שומע אותך" if heard else "המיקרופון עוד לא שומע אותך. אפשר בינתיים לכתוב לדאוס.")
-
-    if missing(folder):
-        tell("עכשיו יורדות האוזניים והקול של דאוס, בערך 2 ג'יגה, פעם אחת בלבד.\n\nלחץ אישור והשאר את החלון הכחול או השחור פתוח. האחוזים מתקדמים שם. אם האינטרנט נופל, זה ממשיך לבד.")
-    try:
+        get_packages(folder, Path(sys.executable).parent)
+        adopt(folder, old)
+        if missing(folder):
+            tell("עכשיו יורדות האוזניים והקול של דאוס, עד 2 ג'יגה, פעם אחת בלבד.\n\nלחץ אישור והשאר את החלון הכחול או השחור פתוח. האחוזים מתקדמים שם. אם האינטרנט נופל, זה ממשיך לבד.")
         get_models(folder)
-        good.append("זיהוי הדיבור והקול מותקנים")
+        good.append("האוזניים, הקול והעין מותקנים")
     except OSError as exc:
         print("\nStopped:", exc)
         failed = True
-        bad.append("ההורדה של זיהוי הדיבור והקול לא הסתיימה. הפעל את \"בדיקת דאוס\", והיא תמשיך מאותו מקום.")
+        bad.append("ההורדה לא הסתיימה. הפעל את \"בדיקת דאוס\", והיא תמשיך מאותו מקום.")
 
     speed = report_speed(folder, workspace)
-    print(f"Speed report: {len(speed.splitlines())} kinds of measurements")
-    good.append("המוח הוא Claude Code, על החשבון שלך")
     print("\nGood:", len(good), " To fix:", len(bad))
-    tell("מוכן:\n" + "\n".join("• " + line for line in good)
-         + ("\n\nעוד צריך לטפל:\n" + "\n".join("• " + line for line in bad) if bad else "")
-         + ("\n\nכמה זמן לקח עד עכשיו:\n" + speed if speed else "")
-         + "\n\nאיך מדברים איתו:\n1. בפעם הראשונה, אשר את תנאי השימוש בחלון שלו. עד אז הוא לא מקשיב.\n"
-           "2. אמור \"היי דאוס\", וחכה רגע שהעין תגיב. או לחץ על העין.\n3. אמור מה אתה רוצה. כשאתה שותק, הוא עונה.\n\nנסה: \"היי דאוס. מה אתה יודע עליי?\"\n\nכדי לראות את השיחה באפליקציה של Claude: הקיצור \"השיחה עם דאוס\" בשולחן העבודה.")
-    return int(QUIET and failed)
-
-
-def is_open() -> bool:
-    import subprocess
-    listed = subprocess.run(["tasklist", "/FI", "IMAGENAME eq DEUS.exe", "/NH"], capture_output=True, text=True, errors="replace")
-    return "DEUS.exe" in listed.stdout
+    tell("\n".join("• " + line for line in good) + ("\n\nעוד צריך לטפל:\n" + "\n".join("• " + line for line in bad) if bad else "")
+         + ("\n\nכמה זמן לוקח לו לענות:\n" + speed if speed else "")
+         + ("" if bad else "\n\nכשתלחץ אישור, דאוס יקפוץ על המסך ויבקש להכיר את הקול שלך. זה לוקח דקה. שב במקום שקט, וקרא בקול את מה שכתוב.\n\n"
+            "אחר כך פשוט תגיד: דאוס."))
+    return int(failed)
 
 
 if __name__ == "__main__":
     code = main()
-    if "--then-start" in sys.argv:
-        import start
-        start.main()
+    if "--then-start" in sys.argv and not code:
+        import subprocess
+        subprocess.Popen([str(Path(sys.executable).with_name("pythonw.exe")), str(HERE.parent / "body/watch.py")], creationflags=0x00000008)
     sys.exit(code)

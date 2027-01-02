@@ -1,5 +1,5 @@
-# Installs Deus for the current Windows user: the DEUS window (dor2500/deus-agent, unmodified),
-# Claude Code, and our own brain between them. No administrator rights. Every download is pinned or official.
+# Installs Deus for the current Windows user: his body (eye, ears, voice, hands), his brain, and Claude Code behind it.
+# No administrator rights. Every download is pinned or official.
 #   irm https://raw.githubusercontent.com/guynachlieli-maker/prime/claude/magical-ptolemy-af918t/deus/install.ps1 | iex
 & {
 param([string]$Source = $env:DEUS_SOURCE, [bool]$Quiet = [bool]$env:DEUS_QUIET)
@@ -9,11 +9,9 @@ $ProgressPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 
 $Raw = 'https://raw.githubusercontent.com/guynachlieli-maker/prime/claude/magical-ptolemy-af918t/deus'
-$DeusUrl = 'https://github.com/dor2500/deus-agent/releases/download/v1.12.1/DEUS-setup.exe'
-$DeusHash = 'EEFA361A93D143ED6E3EE7E61AB9106AED99D57ECD191E4CD59C247773F20861'
 $PythonUrl = 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip'
 $PythonHash = '4ACBED6DD1C744B0376E3B1CF57CE906F9DC9E95E68824584C8099A63025A3C3'
-$Files = 'core/core.py','core/policy.py','core/hands.py','core/start.py','core/setup_me.py','core/persona.md','core/references.md','core/open_talk.py','skills/morning/SKILL.md','skills/tidy/SKILL.md','skills/research/SKILL.md','uninstall.ps1'
+$Files = 'core/core.py','core/policy.py','core/hands.py','core/setup_me.py','core/persona.md','core/references.md','core/open_talk.py','body/body.py','body/call.npz','body/ears.py','body/eye.py','body/iris.glsl','body/iris.py','body/lines.py','body/mouth.py','body/packages.json','body/sense.py','body/tools.py','body/watch.py','body/who.py','body/windows.py','body/deus.ico','skills/computer/SKILL.md','skills/diary/SKILL.md','skills/games/SKILL.md','skills/learn/SKILL.md','skills/match/SKILL.md','skills/message/SKILL.md','skills/morning/SKILL.md','skills/research/SKILL.md','skills/sponsors/SKILL.md','skills/tidy/SKILL.md','skills/video/SKILL.md','skills/where/SKILL.md','uninstall.ps1'
 
 $Home_ = Join-Path $env:LOCALAPPDATA 'DeusCore'
 $Work = Join-Path $env:USERPROFILE 'Deus'
@@ -21,7 +19,7 @@ $Deus = Join-Path $env:LOCALAPPDATA 'Programs\DEUS\DEUS.exe'
 $Temp = Join-Path $env:TEMP ('deus-' + [guid]::NewGuid().ToString('N'))
 $Utf8 = New-Object Text.UTF8Encoding $false
 
-function Say($n, $text) { Write-Host "[$n/7] $text" -ForegroundColor Cyan }
+function Say($n, $text) { Write-Host "[$n/5] $text" -ForegroundColor Cyan }
 function Tell($text) {
   if ($Quiet) { return }
   $rtl = [Windows.Forms.MessageBoxOptions]::RtlReading -bor [Windows.Forms.MessageBoxOptions]::RightAlign
@@ -42,14 +40,7 @@ function Shortcut($path, $target, $arguments, $icon) {
 try {
   New-Item -ItemType Directory -Force $Temp, $Home_, $Work | Out-Null
 
-  Say 1 'The DEUS window (eye, ears, voice)'
-  if (-not (Test-Path $Deus)) {
-    $setup = Join-Path $Temp 'DEUS-setup.exe'
-    Fetch $DeusUrl $setup $DeusHash
-    $run = Start-Process $setup '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
-    if ($run.ExitCode -ne 0 -or -not (Test-Path $Deus)) { throw "The DEUS installer ended with code $($run.ExitCode)" }
-  }
-  # Its settings are about to change, and it saves its own copy while it is open.
+  # The older window would listen and answer too.
   if (Get-Process DEUS -ErrorAction SilentlyContinue) {
     for ($try = 1; $try -le 5 -and (Get-Process DEUS -ErrorAction SilentlyContinue); $try++) {
       Tell "דאוס פתוח. סגור אותו: לחיצה ימנית על הסמל שלו ליד השעון, ואז יציאה. אחר כך לחץ אישור."
@@ -58,18 +49,22 @@ try {
     if (Get-Process DEUS -ErrorAction SilentlyContinue) { throw 'DEUS is still open. Close it and run this again.' }
   }
 
-  Say 2 'Python for the brain (private copy)'
+  Say 1 'Python (private copy)'
   $python = Join-Path $Home_ 'python\pythonw.exe'
-  # An older brain holds its files.
-  Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" | Where-Object { $_.ExecutablePath -eq $python } |
-    ForEach-Object { Stop-Process -Id $_.ProcessId -Force; Start-Sleep 1 }
+  # A Deus who is awake holds his files. First whoever keeps him alive.
+  foreach ($part in 'watch.py', '') {
+    Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" |
+      Where-Object { $_.ExecutablePath -like "$Home_\python\*" -and "$($_.CommandLine)" -like "*$part*" } |
+      ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  }
+  Start-Sleep 1
   if (-not (Test-Path $python)) {
     $zip = Join-Path $Temp 'python.zip'
     Fetch $PythonUrl $zip $PythonHash
     Expand-Archive $zip (Join-Path $Home_ 'python') -Force
   }
 
-  Say 3 'The brain'
+  Say 2 'Deus himself'
   foreach ($file in $Files) {
     $copy = Join-Path $Temp ($file -replace '/', '_')
     if ($Source) { Copy-Item (Join-Path $Source $file) $copy } else { Fetch "$Raw/$file" $copy }
@@ -78,7 +73,7 @@ try {
     Move-Item $copy $target -Force
   }
 
-  Say 4 'Claude Code'
+  Say 3 'Claude Code'
   $claude = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
   if (-not (Test-Path $claude)) {
     $found = Get-Command claude -ErrorAction SilentlyContinue
@@ -92,44 +87,33 @@ try {
   }
   elseif (-not $Quiet) { & $claude update | Out-Host }   # Opening the conversation in the app needs a recent version.
 
-  Say 5 'Connecting the window to the brain'
-  & (Join-Path $Home_ 'python\python.exe') -c "import sys; sys.path.insert(0, sys.argv[1]); import core; core.load_settings(core.data_folder())" (Join-Path $Home_ 'core')
-  if ($LASTEXITCODE) { throw 'The brain could not prepare its settings.' }
-  $settings = [IO.File]::ReadAllText((Join-Path $Home_ 'settings.json')) | ConvertFrom-Json
-  $config = Join-Path $env:LOCALAPPDATA 'DEUS\config.json'
-  New-Item -ItemType Directory -Force (Split-Path $config) | Out-Null
-  $c = New-Object PSObject
-  if (Test-Path $config) {
-    Copy-Item $config (Join-Path $Home_ 'deus-config-before.json') -Force
-    $c = [IO.File]::ReadAllText($config) | ConvertFrom-Json
-  }
-  function Put($object, $name, $value) { $object | Add-Member -NotePropertyName $name -NotePropertyValue $value -Force }
-  foreach ($group in 'models', 'base_urls', 'api_keys') { if (-not $c.$group) { Put $c $group (New-Object PSObject) } }
-  Put $c 'provider' 'openai'
-  Put $c 'stt_provider' 'local'   # The user's voice is understood on this computer.
-  Put $c.models 'openai' 'Claude Code'   # Only a label. The brain chooses the model.
-  Put $c.base_urls 'openai' "http://127.0.0.1:$($settings.port)/v1"
-  Put $c.api_keys 'openai' $settings.token   # DEUS encrypts it when it starts.
-  [IO.File]::WriteAllText($config, ($c | ConvertTo-Json -Depth 5), $Utf8)
-
-  Say 6 'Shortcuts'
-  $start = '"' + (Join-Path $Home_ 'core\start.py') + '"'
+  Say 4 'Shortcuts'
+  $start = '"' + (Join-Path $Home_ 'body\watch.py') + '"'
+  $icon = Join-Path $Home_ 'body\deus.ico'
   # A .lnk saved through WScript.Shell loses a Hebrew name on some systems, so it is renamed afterwards.
   $link = Join-Path $Temp 'deus.lnk'
-  Shortcut $link $python $start "$Deus,0"
+  Shortcut $link $python $start $icon
   $desktop = [Environment]::GetFolderPath('Desktop')
   Copy-Item $link (Join-Path $desktop 'דאוס.lnk') -Force
-  Copy-Item $link (Join-Path ([Environment]::GetFolderPath('Startup')) 'דאוס.lnk') -Force
+  # He starts with Windows, quietly.
+  $startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'דאוס.lnk'
+  if (Test-Path $startup) { Remove-Item $startup }
+  Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'Deus' "`"$python`" $start --quiet"
+  if (Test-Path $Deus) {   # The older window stays, for a rainy day.
+    $link0 = Join-Path $Temp 'old.lnk'
+    Shortcut $link0 $Deus '' "$Deus,0"
+    Copy-Item $link0 (Join-Path $desktop 'דאוס הישן.lnk') -Force
+  }
   $link2 = Join-Path $Temp 'login.lnk'
-  Shortcut $link2 $claude 'auth login' "$Deus,0"
+  Shortcut $link2 $claude 'auth login' $icon
   Copy-Item $link2 (Join-Path $desktop 'חיבור דאוס.lnk') -Force
 
   $link3 = Join-Path $Temp 'check.lnk'
-  Shortcut $link3 (Join-Path $Home_ 'python\python.exe') ('"' + (Join-Path $Home_ 'core\setup_me.py') + '" --then-start') "$Deus,0"
+  Shortcut $link3 (Join-Path $Home_ 'python\python.exe') ('"' + (Join-Path $Home_ 'core\setup_me.py') + '" --then-start') $icon
   Copy-Item $link3 (Join-Path $desktop 'בדיקת דאוס.lnk') -Force
 
   $link4 = Join-Path $Temp 'talk.lnk'
-  Shortcut $link4 $python ('"' + (Join-Path $Home_ 'core\open_talk.py') + '"') "$Deus,0"
+  Shortcut $link4 $python ('"' + (Join-Path $Home_ 'core\open_talk.py') + '"') $icon
   Copy-Item $link4 (Join-Path $desktop 'השיחה עם דאוס.lnk') -Force
 
   if (-not $Quiet) {
@@ -140,7 +124,7 @@ try {
     }
   }
 
-  Say 7 'Memory, microphone, ears and voice'
+  Say 5 'Memory, ears, voice and eye'
   $options = '"' + (Join-Path $Home_ 'core\setup_me.py') + '"'
   if ($Quiet) { $options += ' --quiet' }
   # Not through the pipeline, which would hold the progress line back until the end.

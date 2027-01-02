@@ -2,6 +2,10 @@
 import json, os, pathlib, sys, urllib.request
 sys.stdin.reconfigure(encoding="utf-8"); sys.stdout.reconfigure(encoding="utf-8")
 arg = lambda name: json.load(open(sys.argv[sys.argv.index(name) + 1], encoding="utf-8"))
+if "--mcp-config" not in sys.argv:  # The small judge.
+    for line in sys.stdin:
+        print(json.dumps({"type": "result", "result": "לא" if "אמא" in json.loads(line)["message"]["content"].split("המשפט:")[-1] else "כן"}), flush=True)
+    sys.exit()
 mcp = arg("--mcp-config")["mcpServers"]["deus"]; gate = arg("--settings")["hooks"]["PreToolUse"][0]["hooks"][0]
 
 def post(url, body, headers):
@@ -39,4 +43,9 @@ for line in sys.stdin:
         import time; time.sleep(8); answer = "slow done"
     else:
         answer = "ECHO " + text
+    if os.environ.get("SIM") and not words.startswith(("USE ", "SLOW")):
+        if "סיפור" in words: answer = "היה היה ים גדול וכחול. " * 6
+        elif answer.startswith("ECHO"): answer = "שמעתי אותך אומר: " + words
+        for piece in answer.split(" "):
+            print(json.dumps({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": piece + " "}}}), flush=True)
     print(json.dumps({"type": "result", "result": answer, "is_error": False}), flush=True)
