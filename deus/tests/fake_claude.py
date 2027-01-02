@@ -1,0 +1,32 @@
+"""Stands in for Claude Code where nobody is signed in: same streams, same gate, same tools."""
+import json, sys, urllib.request
+sys.stdin.reconfigure(encoding="utf-8"); sys.stdout.reconfigure(encoding="utf-8")
+arg = lambda name: json.load(open(sys.argv[sys.argv.index(name) + 1], encoding="utf-8"))
+mcp = arg("--mcp-config")["mcpServers"]["deus"]; gate = arg("--settings")["hooks"]["PreToolUse"][0]["hooks"][0]
+
+def post(url, body, headers):
+    r = urllib.request.Request(url, json.dumps(body).encode(), headers | {"Content-Type": "application/json"})
+    return json.loads(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=60).read())
+
+def use(tool, given):
+    d = post(gate["url"], {"tool_name": tool, "tool_input": given}, gate["headers"])["hookSpecificOutput"]
+    if d["permissionDecision"] != "allow":
+        return d["permissionDecisionReason"]
+    if not tool.startswith("mcp__deus__"):
+        return "ran " + tool
+    return post(mcp["url"], {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool[11:], "arguments": given}},
+                mcp["headers"])["result"]["content"][0]["text"]
+
+for line in sys.stdin:
+    text = json.loads(line)["message"]["content"][-1]["text"]
+    words = text.rsplit("המשתמש אומר: ", 1)[1]
+    if "[המשתמש אישר" in text:
+        answer = use("PowerShell", {"command": "Remove-Item x"})
+    elif words.startswith("USE "):
+        _, tool, given = words.split(" ", 2)
+        answer = use(tool, json.loads(given))
+    elif words == "SLOW":
+        import time; time.sleep(8); answer = "slow done"
+    else:
+        answer = "ECHO " + text
+    print(json.dumps({"type": "result", "result": answer, "is_error": False}), flush=True)

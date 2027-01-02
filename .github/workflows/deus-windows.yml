@@ -1,0 +1,42 @@
+name: Deus on Windows
+on:
+  push:
+    paths: ['deus/**', '.github/workflows/deus-windows.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Tests
+        run: python -X utf8 deus/tests/test_core.py
+      - name: Python checksum
+        shell: powershell
+        run: |
+          Invoke-WebRequest -UseBasicParsing https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip -OutFile p.zip
+          (Get-FileHash p.zip).Hash; (Get-AuthenticodeSignature p.zip).Status
+          Expand-Archive p.zip p; (Get-AuthenticodeSignature p\pythonw.exe) | Format-List Status, SignerCertificate
+      - name: Install as the user would
+        shell: powershell
+        env: { DEUS_QUIET: '1' }
+        run: |
+          # The same way as the one-line command: text piped to iex, in Windows PowerShell 5.1.
+          irm "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/deus/install.ps1" | iex
+      - name: Check the whole chain
+        shell: powershell
+        run: |
+          Start-Sleep 20
+          python -X utf8 deus/tests/windows_check.py
+      - name: Uninstall
+        shell: powershell
+        run: |
+          Get-Process DEUS -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+          & "$env:LOCALAPPDATA\DeusCore\uninstall.ps1"
+          if (Test-Path "$env:LOCALAPPDATA\DeusCore") { throw 'left behind' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: evidence, path: evidence, if-no-files-found: ignore }
