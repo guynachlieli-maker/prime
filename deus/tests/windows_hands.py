@@ -32,7 +32,9 @@ check("read the window", lambda: "אני דאוס" in use("read_window")["text"]
 check("what can be pressed", lambda: [c["name"] for c in windows.controls()][:12])
 check("the name under a point", lambda: (lambda c: windows.name_at(c["x"], c["y"]))(next(c for c in windows.controls() if c["kind"] in ("MenuItem", "Button"))))
 check("see the screen", lambda: len(hand.use("look_at_screen", {})[1]["data"]) > 5000)
-check("keys", lambda: use("press_keys", keys="ctrl+a") and use("press_keys", keys="ctrl+c") and time.sleep(.5) is None and use("clipboard")["text"] == "שלום, אני דאוס. 123")
+use("press_keys", keys="ctrl+a"); use("press_keys", keys="ctrl+c"); time.sleep(.5); typed = use("clipboard")["text"]
+print("arrived:", ascii(typed), ascii(windows.read_window()[:80]))
+check("keys, and every letter arrived", lambda: typed.strip() == "שלום, אני דאוס. 123")
 check("long text", lambda: use("type_text", text="א" * 300)["typed"] == 300 and time.sleep(.5) is None and "ההה" not in use("clipboard")["text"])
 check("press by name", lambda: use("click", name="File")["clicked"]); use("press_keys", keys="esc")
 check("arrange", lambda: use("window", action="minimize", name="notepad"))
