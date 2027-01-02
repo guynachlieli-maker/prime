@@ -12,7 +12,7 @@ $Raw = 'https://raw.githubusercontent.com/guynachlieli-maker/prime/claude/magica
 $DeusUrl = 'https://github.com/dor2500/deus-agent/releases/download/v1.12.1/DEUS-setup.exe'
 $DeusHash = 'EEFA361A93D143ED6E3EE7E61AB9106AED99D57ECD191E4CD59C247773F20861'
 $PythonUrl = 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip'
-$PythonHash = 'PYTHON_HASH'
+$PythonHash = '4ACBED6DD1C744B0376E3B1CF57CE906F9DC9E95E68824584C8099A63025A3C3'
 $Files = 'core/core.py','core/policy.py','core/hands.py','core/start.py','core/persona.md','skills/morning/SKILL.md','skills/tidy/SKILL.md','skills/research/SKILL.md','uninstall.ps1'
 
 $Home_ = Join-Path $env:LOCALAPPDATA 'DeusCore'
