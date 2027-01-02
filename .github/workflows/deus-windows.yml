@@ -14,7 +14,7 @@ jobs:
         with: { python-version: '3.12' }
       - name: Tests
         run: |
-          pip install -q numpy
+          pip install -q numpy comtypes uiautomation
           python -X utf8 deus/tests/test_core.py
           if ($LASTEXITCODE) { exit 1 }
           python -X utf8 deus/tests/test_body.py

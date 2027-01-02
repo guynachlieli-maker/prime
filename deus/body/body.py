@@ -723,7 +723,7 @@ class Body:
         log.info("The voice was learned. His name was heard at %s", [round(s, 2) for s in lesson["scores"]])
         self.lesson = None
         self.session, self.addressed = True, time.monotonic()
-        self.mouth.say("זהו, עכשיו אני מכיר אותך. מהיום אתה אומר דאוס, ואני פה. אז... מה עושים?")
+        self.mouth.say("זהו, עכשיו אני מכיר אותך. מהיום אתה אומר דאוס, ואני פה. אז מה עושים?")
         self.question = True
         self._pool.submit(self._until_said, self.number)
 

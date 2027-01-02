@@ -58,7 +58,15 @@ def hear(voice, text, wait=9, until=None):
     return round(time.time() - ended, 1), spoken[before:]
 said = lambda n: (lambda: len(spoken) > n)
 quiet = lambda: [time.sleep(0.4), deus.mouth.wait(20), time.sleep(0.5)]
-deus.voices.learn([me(line) for line in body.lines.LESSON], [me("היי דאוס.") for _ in range(3)]); print("usual likeness", round(deus.voices.usual, 2))
+if part == "first":
+    threading.Thread(target=deus.begin_lesson, daemon=True).start(); time.sleep(1); deus.mouth.wait(40); time.sleep(.6)
+    for line in body.lines.LESSON: hear(me, line, 1.6)
+    for _ in range(body.lines.CALLS): hear(me, "היי דאוס.", 1.6)
+    time.sleep(1); check("he learned the voice in one go", deus.lesson is None and deus.voices.print is not None)
+    print("threshold", deus.settings["call_threshold"], "usual", deus.voices.usual); quiet()
+    n = len(spoken); hear(other, "מה השעה?", 4); check("and a stranger is not answered", len(spoken) == n)
+    hear(me, "מה השעה?", 8, said(n)); check("his person is", len(spoken) > n)
+else: deus.voices.learn([me(line) for line in body.lines.LESSON], [me("היי דאוס.") for _ in range(3)]); print("usual likeness", round(deus.voices.usual, 2))
 if part in ("all", "wake"):
     hear(me, "אמא, מה יש לאכול היום בצהריים?", 3); check("asleep, he ignores ordinary talk", not deus.session and not spoken)
     hear(other, "היי דאוס.", 4); check("another voice does not wake him", not deus.session)
