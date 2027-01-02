@@ -13,7 +13,7 @@ $DeusUrl = 'https://github.com/dor2500/deus-agent/releases/download/v1.12.1/DEUS
 $DeusHash = 'EEFA361A93D143ED6E3EE7E61AB9106AED99D57ECD191E4CD59C247773F20861'
 $PythonUrl = 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip'
 $PythonHash = '4ACBED6DD1C744B0376E3B1CF57CE906F9DC9E95E68824584C8099A63025A3C3'
-$Files = 'core/core.py','core/policy.py','core/hands.py','core/start.py','core/persona.md','skills/morning/SKILL.md','skills/tidy/SKILL.md','skills/research/SKILL.md','uninstall.ps1'
+$Files = 'core/core.py','core/policy.py','core/hands.py','core/start.py','core/setup_me.py','core/persona.md','skills/morning/SKILL.md','skills/tidy/SKILL.md','skills/research/SKILL.md','uninstall.ps1'
 
 $Home_ = Join-Path $env:LOCALAPPDATA 'DeusCore'
 $Work = Join-Path $env:USERPROFILE 'Deus'
@@ -21,7 +21,7 @@ $Deus = Join-Path $env:LOCALAPPDATA 'Programs\DEUS\DEUS.exe'
 $Temp = Join-Path $env:TEMP ('deus-' + [guid]::NewGuid().ToString('N'))
 $Utf8 = New-Object Text.UTF8Encoding $false
 
-function Say($n, $text) { Write-Host "[$n/6] $text" -ForegroundColor Cyan }
+function Say($n, $text) { Write-Host "[$n/7] $text" -ForegroundColor Cyan }
 function Tell($text) {
   if ($Quiet) { return }
   $rtl = [Windows.Forms.MessageBoxOptions]::RtlReading -bor [Windows.Forms.MessageBoxOptions]::RightAlign
@@ -51,7 +51,10 @@ try {
   }
   # Its settings are about to change, and it saves its own copy while it is open.
   if (Get-Process DEUS -ErrorAction SilentlyContinue) {
-    Tell "דאוס פתוח. סגור אותו (גם מהסמל ליד השעון), ואז לחץ אישור."
+    for ($try = 1; $try -le 5 -and (Get-Process DEUS -ErrorAction SilentlyContinue); $try++) {
+      Tell "דאוס פתוח. סגור אותו: לחיצה ימנית על הסמל שלו ליד השעון, ואז יציאה. אחר כך לחץ אישור."
+      if (-not $Quiet) { Start-Sleep 2 }
+    }
     if (Get-Process DEUS -ErrorAction SilentlyContinue) { throw 'DEUS is still open. Close it and run this again.' }
   }
 
@@ -120,14 +123,24 @@ try {
   Shortcut $link2 $claude 'auth login' "$Deus,0"
   Copy-Item $link2 (Join-Path $desktop 'חיבור דאוס.lnk') -Force
 
+  $link3 = Join-Path $Temp 'check.lnk'
+  Shortcut $link3 (Join-Path $Home_ 'python\python.exe') ('"' + (Join-Path $Home_ 'core\setup_me.py') + '" --then-start') "$Deus,0"
+  Copy-Item $link3 (Join-Path $desktop 'בדיקת דאוס.lnk') -Force
+
   if (-not $Quiet) {
     & $claude auth status *> $null
     if ($LASTEXITCODE) {
       Tell "כמעט סיימנו.`n`nעכשיו ייפתח הדפדפן. התחבר שם לחשבון Claude שלך. ככה דאוס מקבל את המוח ואת כל מה שכבר חיברת אליו, כמו מייל ויומן."
       & $claude auth login
     }
-    Tell "דאוס מותקן.`n`nכשהחלון ייפתח:`n1. אשר את תנאי השימוש.`n2. בהגדרות, הורד את זיהוי הדיבור ואת הקול (בערך 2 ג׳יגה, פעם אחת).`n3. אמור: היי דאוס."
   }
+
+  Say 7 'Memory, microphone, ears and voice'
+  $options = '"' + (Join-Path $Home_ 'core\setup_me.py') + '"'
+  if ($Quiet) { $options += ' --quiet' }
+  # Not through the pipeline, which would hold the progress line back until the end.
+  $run = Start-Process (Join-Path $Home_ 'python\python.exe') $options -NoNewWindow -Wait -PassThru
+  if ($run.ExitCode) { throw 'The last step did not finish. Run this again, and it goes on from the same place.' }
   Start-Process $python $start
   Write-Host 'Deus is ready.' -ForegroundColor Green
 }

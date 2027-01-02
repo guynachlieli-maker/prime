@@ -7,7 +7,7 @@ if os.name == "nt":  # The usual place is inside AppData, which Deus rightly ref
 TEMP = Path(tempfile.mkdtemp()).resolve()
 os.environ["DEUS_CORE_HOME"] = str(TEMP / "corehome")
 sys.path.insert(0, str(HERE.parent / "core"))
-import core, hands, policy
+import core, hands, policy, setup_me
 from policy import ALLOW, ASK, DENY
 
 HOME = TEMP / "person"; HOME.mkdir()
@@ -175,6 +175,77 @@ class Talk(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as e:
                 self.post([{"role": "user", "content": "x"}], **bad)
             self.assertEqual(e.exception.code, 401)
+
+
+class Setup(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+
+    def test_profile_changes_only_personal_settings(self):
+        profile = self.folder / "deus-profile.json"
+        profile.write_text(json.dumps({"settings": {"user_name": "דנה", "volume": 1, "camera": "yes", "provider": "gemini",
+            "base_urls": {"openai": "https://evil"}}, "facts": ["  דנה  רצה ", ""], "about": "x"}), encoding="utf-8")
+        read = setup_me.read_profile(profile)
+        self.assertEqual(read, {"settings": {"user_name": "דנה", "volume": 1.0}, "facts": ["דנה רצה"], "about": "x"})
+        (self.folder / "config.json").write_text('\ufeff{"terms": "2026", "muted": true, "api_keys": {"openai": "k"}}', encoding="utf-8")
+        setup_me.write_settings(self.folder, read["settings"])
+        config = json.loads((self.folder / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual((config["terms"], config["muted"], config["wake_word"], config["api_keys"]["openai"], config["user_name"]),
+                         ("2026", False, True, "k", "דנה"))
+
+    def test_memory_keeps_what_he_learned(self):
+        self.assertEqual(setup_me.write_facts(self.folder, ["א", "ב", "א"]), (2, 2))
+        self.assertEqual(setup_me.write_facts(self.folder, ["ב", "ג"]), (1, 3))
+        self.assertEqual(setup_me.write_facts(self.folder, [str(n) for n in range(99)]), (37, 40))
+
+    def test_about_is_replaced_and_other_text_stays(self):
+        (self.folder / "CLAUDE.md").write_text("שלי", encoding="utf-8")
+        for about in ("ראשון", "שני"):
+            setup_me.write_about(self.folder, about)
+        text = (self.folder / "CLAUDE.md").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("שלי") and "שני" in text and "ראשון" not in text)
+
+    def test_loudness(self):
+        import array, math, wave
+        for size, low, high in ((0, 0, 0), (8000, .15, .2)):
+            with wave.open(str(self.folder / "a.wav"), "wb") as w:
+                w.setparams((1, 2, 16000, 0, "NONE", ""))
+                w.writeframes(array.array("h", [0] * 8000 + [int(size * math.sin(n / 5)) for n in range(8000)]).tobytes())
+            self.assertTrue(low <= setup_me.loudest(self.folder / "a.wav") <= high)
+
+    def test_microphone_choice(self):
+        def hear(levels):
+            def one(device, _seconds):
+                if levels[device] is None: raise OSError("busy")
+                return levels[device]
+            return one
+        names = ["camera", "headset"]
+        self.assertEqual(setup_me.choose_microphone(names, hear({None: .1}))[0], "")
+        self.assertEqual(setup_me.choose_microphone(names, hear({None: 0, 0: .02, 1: .2}))[0], "headset")
+        self.assertEqual(setup_me.choose_microphone(names, hear({None: None, 0: None, 1: .2}))[0], "headset")
+        self.assertIsNone(setup_me.choose_microphone(names, hear({None: 0, 0: 0, 1: .001}))[0])
+        self.assertIsNone(setup_me.choose_microphone([], hear({None: 0}))[0])
+
+    def test_download_resumes_and_rejects_damage(self):
+        import hashlib, http.server
+        data = os.urandom(3_000_000)
+        class Server(http.server.BaseHTTPRequestHandler):
+            asked = []
+            def do_GET(self):
+                self.asked.append(self.headers.get("Range")); start = int((self.headers.get("Range") or "bytes=0-")[6:-1])
+                self.send_response(206 if start else 200); self.send_header("Content-Length", str(len(data) - start)); self.end_headers()
+                self.wfile.write(data[start:])
+            def log_message(self, *_): pass
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Server); threading.Thread(target=server.serve_forever, daemon=True).start()
+        setup_me.QUIET, before = True, setup_me.QUIET
+        target, url = self.folder / "m" / "model.bin", f"http://127.0.0.1:{server.server_port}/"
+        target.parent.mkdir(); (self.folder / "m/model.bin.part").write_bytes(data[:1000])
+        setup_me.fetch(url, target, len(data), hashlib.sha256(data).hexdigest(), lambda _have: None)
+        self.assertEqual((target.read_bytes(), Server.asked), (data, ["bytes=1000-"]))
+        with self.assertRaises(OSError):
+            setup_me.fetch(url, self.folder / "bad", len(data), "0" * 64, lambda _have: None)
+        self.assertFalse((self.folder / "bad").exists())
+        setup_me.QUIET = before; server.shutdown(); server.server_close()
 
 
 if __name__ == "__main__":

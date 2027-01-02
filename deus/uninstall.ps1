@@ -11,7 +11,7 @@ if (Test-Path $config) {
   [IO.File]::WriteAllText($config, ($c | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
 }
 foreach ($place in 'Desktop', 'Startup') {
-  foreach ($name in 'דאוס.lnk', 'חיבור דאוס.lnk') {
+  foreach ($name in 'דאוס.lnk', 'חיבור דאוס.lnk', 'בדיקת דאוס.lnk') {
     $link = Join-Path ([Environment]::GetFolderPath($place)) $name
     if (Test-Path $link) { Remove-Item $link }
   }

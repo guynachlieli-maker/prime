@@ -7,7 +7,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +24,7 @@ jobs:
         shell: powershell
         env: { DEUS_QUIET: '1' }
         run: |
+          '{"settings":{"user_name":"\u05d3\u05e0\u05d4"},"facts":["\u05d3\u05e0\u05d4 \u05d2\u05e8\u05d4 \u05d1\u05d3\u05d5\u05d2\u05de\u05d4."],"about":"\u05d4\u05db\u05d5\u05dc \u05e2\u05dc \u05d3\u05e0\u05d4"}' | Set-Content "$HOME\Downloads\deus-profile.json"
           # The same way as the one-line command: text piped to iex, in Windows PowerShell 5.1.
           irm "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/deus/install.ps1" | iex
       - name: Check the whole chain

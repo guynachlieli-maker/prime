@@ -10,6 +10,12 @@
 irm https://raw.githubusercontent.com/guynachlieli-maker/prime/claude/magical-ptolemy-af918t/deus/install.ps1 | iex
 ```
 
+אותה שורה גם מעדכנת. היא בודקת את המיקרופון, מורידה את זיהוי הדיבור ואת הקול, ואם יש בתיקיית ההורדות קובץ `deus-profile.json` היא מכניסה ממנו לדאוס את השם, ההעדפות והזיכרון. הקובץ פרטי ולא שייך לריפו. הקיצור "בדיקת דאוס" מריץ רק את השלב הזה.
+
+```json
+{"settings": {"user_name": "דנה"}, "facts": ["דנה רצה כל בוקר."], "about": "כל מה שכדאי לדאוס לדעת, בהרחבה."}
+```
+
 הסרה: מפעילים ב־PowerShell את `& "$env:LOCALAPPDATA\DeusCore\uninstall.ps1"`.
 
 ## מה דורש "כן"
@@ -24,7 +30,7 @@ irm https://raw.githubusercontent.com/guynachlieli-maker/prime/claude/magical-pt
 
 ## מבנה
 
-- `core/core.py`: השרת המקומי שבין החלון ל־Claude. `core/policy.py`: הקוד המוסרי. `core/hands.py`: קבצים, ביטול ויומן. `core/persona.md`: האופי.
+- `core/core.py`: השרת המקומי שבין החלון ל־Claude. `core/policy.py`: הקוד המוסרי. `core/hands.py`: קבצים, ביטול ויומן. `core/setup_me.py`: היכרות, בדיקת מיקרופון והורדות. `core/persona.md`: האופי.
 - `skills/`: תדריך בוקר, סידור קבצים, מחקר.
 - הגדרות: `%LOCALAPPDATA%\DeusCore\settings.json`. שם אפשר להחליף מודל (`opus` או `sonnet`).
 - בדיקות: `tests/test_core.py`, ו־`tests/live.py opus` לשיחה אמיתית. GitHub Actions מתקין ובודק על Windows בכל שינוי.
