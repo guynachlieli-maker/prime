@@ -5,6 +5,7 @@
 //
 // Behind a proxy on Node 22+: NODE_USE_ENV_PROXY=1 node tools/download-osm.mjs
 import { mkdir, writeFile, access } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 
 const AREA = { south: 32.055, west: 34.755, north: 32.095, east: 34.808 };
 const ROWS = 4, COLS = 3;
@@ -35,22 +36,23 @@ parts.push(['coast', 'way["natural"="coastline"](31.90,34.60,32.30,34.90);']);
 
 async function fetchPart(body) {
   const data = `[out:json][timeout:90];(${body});out tags geom;`;
-  for (let round = 0; round < 3; round++) for (const url of SERVERS) {
+  for (let round = 0; round < 12; round++) for (const url of [...SERVERS]) {
     try {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'User-Agent': 'osm-city-downloader/1.0', 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ data }),
-        signal: AbortSignal.timeout(100000),
+        signal: AbortSignal.timeout(45000),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       if (json.remark) throw new Error(json.remark); // the server gave up half way
       if (!json.elements.length) throw new Error('empty answer');
+      SERVERS.sort((a, b) => (b === url) - (a === url)); // ask this one first next time
       return json;
     } catch (e) {
       console.log(`  ${new URL(url).host}: ${e.cause?.code || e.message}`);
-      await sleep(1500);
+      await sleep(1500 + round * 1500);
     }
   }
   throw new Error('No map server answered. Try again later.');
@@ -58,10 +60,10 @@ async function fetchPart(body) {
 
 await mkdir(OUT, { recursive: true });
 for (const [name, body] of parts) {
-  const file = new URL(`${name}.json`, OUT);
+  const file = new URL(`${name}.json.gz`, OUT);
   if (await access(file).then(() => true, () => false)) { console.log(`${name}: already here`); continue; }
   const json = await fetchPart(body);
-  await writeFile(file, JSON.stringify(json));
+  await writeFile(file, gzipSync(JSON.stringify(json), { level: 9 }));
   console.log(`${name}: ${json.elements.length} objects`);
   await sleep(1000);
 }

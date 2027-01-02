@@ -1,19 +1,23 @@
 // The rules: waves, rockets, interceptors and the score.
 // Nothing ever reaches the city. A rocket the player misses is stopped by an
 // automatic interceptor at the last moment, and gives no points.
+// All distances are real meters.
 import * as THREE from 'three';
+import { rocketModel, interceptorModel } from './models.js';
+
+const LOWEST = 300, HIGHEST = 1200;      // every interception happens between these heights
+const AUTO_BELOW = 345;                  // the defense launches by itself when a stop would be this low
+const INTERCEPTOR_SPEED = 430, SHORTEST_FLIGHT = 2.2;
+const ROCKET_LENGTH = 34, INTERCEPTOR_LENGTH = 25, TRUE_SIZE_UP_TO = 450;
 
 const UP = new THREE.Vector3(0, 1, 0);
-const LAUNCH = new THREE.Vector3(0, 0, 0);
-const TOP = 230, LOWEST_STOP = 75, CITY = 120, INTERCEPTOR_SPEED = 130;
+const { clamp, lerp, randFloat } = THREE.MathUtils;
 
 export class Game {
-  constructor(scene, camera, ui) {
-    Object.assign(this, { scene, camera, ui });
-    this.rocketGeo = new THREE.ConeGeometry(1.6, 9, 10).rotateX(Math.PI);
-    this.rocketMat = new THREE.MeshLambertMaterial({ color: 0xe02b20, emissive: 0x500800 });
-    this.interceptorGeo = new THREE.ConeGeometry(1.2, 7, 10);
-    this.interceptorMat = new THREE.MeshLambertMaterial({ color: 0x2468ff, emissive: 0x001a60 });
+  constructor(scene, camera, city, ui) {
+    Object.assign(this, { scene, camera, city, ui });
+    this.rocketModel = rocketModel();
+    this.interceptorModel = interceptorModel();
     this.rockets = []; this.interceptors = [];
     this.restart();
   }
@@ -34,42 +38,84 @@ export class Game {
     this.ui.stats(this);
   }
 
+  // A rocket starts just above the top edge of the picture and falls in a
+  // straight line that stays inside the picture.
   spawnRocket() {
-    const r = Math.random, mesh = new THREE.Mesh(this.rocketGeo, this.rocketMat);
-    const from = new THREE.Vector3((r() - 0.5) * 320, TOP, (r() - 0.5) * 200 - 40);
-    const to = new THREE.Vector3((r() - 0.5) * 2 * CITY, 0, (r() - 0.5) * 2 * CITY);
-    const vel = to.sub(from).setLength(15 + Math.min(this.wave, 10) * 1.2);
+    const cam = this.camera;
+    cam.updateMatrixWorld();
+    const side = Math.min(0.72, 0.9 / cam.aspect * 1.3);
+    const enter = randFloat(-side, side), aim = clamp(enter + randFloat(-0.55, 0.55), -side, side);
+    const ray = (x, y) => new THREE.Vector3(x, y, 0.5).unproject(cam).sub(cam.position).normalize();
+    const flat = v => { const L = Math.hypot(v.x, v.z) || 1; return new THREE.Vector3(v.x / L, 0, v.z / L); };
+
+    const top = ray(enter, 1.03), ahead = look => flat(cam.getWorldDirection(new THREE.Vector3())).applyAxisAngle(UP, -look * 0.6);
+    const steep = Math.atan2(top.y, Math.hypot(top.x, top.z));
+    const inView = steep > 0.4 && steep < 0.95; // the player may be looking at the ground or straight up
+    const angle = inView ? steep : clamp(steep, 0.55, 0.75);
+    const far = randFloat(1450, 1900) * Math.tan(0.6) / Math.tan(angle) + 250;
+    const from = (inView ? flat(top) : ahead(enter)).multiplyScalar(far).add(cam.position);
+    from.y = cam.position.y + far * Math.tan(angle);
+
+    const to = (inView ? flat(ray(aim, 0)) : ahead(aim)).multiplyScalar(randFloat(900, 1500)).add(cam.position);
+    const [x0, z0, x1, z1] = this.city.area;
+    to.set(clamp(to.x, x0 + 400, x1 - 100), 0, clamp(to.z, z0 + 200, z1 - 200));
+
+    const path = to.clone().sub(from);
+    const seconds = lerp(14.5, 12.8, Math.min(1, (this.wave - 1) / 8)); // from the top of the picture down to 300 m
+    const vel = path.multiplyScalar((from.y - LOWEST) / from.y / seconds);
+
+    const mesh = this.rocketModel.clone();
     mesh.position.copy(from);
-    mesh.quaternion.setFromUnitVectors(UP.clone().negate(), vel.clone().normalize());
-    mesh.scale.setScalar(1);
+    mesh.quaternion.setFromUnitVectors(UP, vel.clone().normalize());
     this.scene.add(mesh);
-    this.rockets.push({ mesh, vel, targeted: false });
+    this.rockets.push({ mesh, vel, targeted: false, age: 0 });
   }
 
-  // Where and when an interceptor launched now meets the rocket.
-  meeting(rocket) {
+  // Where and when an interceptor leaving `site` now can meet the rocket.
+  meeting(rocket, site) {
     const p = new THREE.Vector3();
-    for (let t = 0.3; t < 12; t += 0.05) {
+    for (let t = SHORTEST_FLIGHT; t < 14; t += 0.04) {
       p.copy(rocket.mesh.position).addScaledVector(rocket.vel, t);
-      if (p.distanceTo(LAUNCH) <= INTERCEPTOR_SPEED * t) return { p, t };
+      if (p.y < LOWEST) return null;
+      if (p.y <= HIGHEST && p.distanceTo(site) <= INTERCEPTOR_SPEED * t) return { site, p, t };
     }
-    return { p, t: 12 };
+    return null;
+  }
+
+  // The best open place to launch from: a clear way up, near, and in the picture.
+  bestLaunch(rocket) {
+    const v = new THREE.Vector3(), p = rocket.mesh.position;
+    const sites = this.city.sites.map(site => {
+      v.copy(site).project(this.camera);
+      const seen = v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95;
+      const d = Math.hypot(site.x - p.x - rocket.vel.x * 4, site.z - p.z - rocket.vel.z * 4);
+      return { site, cost: d + (seen ? 0 : 500) + Math.random() * 250 };
+    }).sort((a, b) => a.cost - b.cost);
+    let spare = null;
+    for (const { site } of sites.slice(0, 24)) {
+      const m = this.meeting(rocket, site);
+      if (!m) continue;
+      spare ??= m;
+      if (this.city.isClear(site, m.p)) return m;
+    }
+    return spare;
   }
 
   launch(rocket, byPlayer) {
     if (rocket.targeted) return;
+    const plan = this.bestLaunch(rocket);
+    if (!plan) return;
     rocket.targeted = true;
-    const { p, t } = this.meeting(rocket);
-    const mesh = new THREE.Mesh(this.interceptorGeo, this.interceptorMat);
-    mesh.position.copy(LAUNCH);
-    mesh.quaternion.setFromUnitVectors(UP, p.clone().sub(LAUNCH).normalize());
+    const mesh = this.interceptorModel.clone();
+    mesh.position.copy(plan.site);
+    mesh.quaternion.setFromUnitVectors(UP, plan.p.clone().sub(plan.site).normalize());
     this.scene.add(mesh);
-    this.interceptors.push({ mesh, rocket, byPlayer, meet: p, age: 0, flight: t });
+    this.interceptors.push({ mesh, rocket, byPlayer, site: plan.site, meet: plan.p, age: 0, flight: plan.t });
   }
 
   // The rocket nearest to a screen point (in pixels), if it is close enough.
   pick(x, y, width, height) {
-    let best = null, bestD = 34;
+    let best = null, bestD = 42;
     const v = new THREE.Vector3();
     for (const r of this.rockets) {
       if (r.targeted) continue;
@@ -92,7 +138,7 @@ export class Game {
       if (this.spawnIn <= 0) {
         this.spawnRocket();
         this.toSpawn--;
-        this.spawnIn = Math.max(0.6, 2.2 - this.wave * 0.15);
+        this.spawnIn = Math.max(0.7, 2.8 - this.wave * 0.2);
       }
     } else if (!this.rockets.length) {
       this.pause += dt;
@@ -100,21 +146,34 @@ export class Game {
     }
 
     for (const r of this.rockets) {
+      r.age += dt;
       r.mesh.position.addScaledVector(r.vel, dt);
-      if (!r.targeted && this.meeting(r).p.y <= LOWEST_STOP) this.launch(r, false);
+      // The last moment to act, for a rocket nobody clicked.
+      if (!r.targeted && r.mesh.position.y + r.vel.y * SHORTEST_FLIGHT < AUTO_BELOW + 250) {
+        const m = this.bestLaunch(r);
+        if (!m || m.p.y <= AUTO_BELOW) this.launch(r, false);
+      }
+      this.size(r.mesh, ROCKET_LENGTH);
     }
 
     for (let i = this.interceptors.length - 1; i >= 0; i--) {
       const s = this.interceptors[i];
       s.age += dt;
-      s.mesh.position.lerpVectors(LAUNCH, s.meet, Math.min(1, s.age / s.flight));
+      s.mesh.position.lerpVectors(s.site, s.meet, Math.min(1, s.age / s.flight));
+      this.size(s.mesh, INTERCEPTOR_LENGTH);
       if (s.age < s.flight) continue;
       this.scene.remove(s.mesh, s.rocket.mesh);
       this.interceptors.splice(i, 1);
       this.rockets.splice(this.rockets.indexOf(s.rocket), 1);
       if (s.byPlayer) { this.hits++; this.score += 100; } else this.auto++;
-      this.lastStop = { height: s.meet.y, byPlayer: s.byPlayer };
+      this.onStop?.({ height: s.meet.y, byPlayer: s.byPlayer, seen: s.rocket.age, flight: s.flight });
       this.ui.stats(this);
     }
+  }
+
+  // Far away things are drawn larger than they are, so they stay visible.
+  size(mesh, length) {
+    const d = mesh.position.distanceTo(this.camera.position);
+    mesh.scale.setScalar(length * Math.max(1, (d / TRUE_SIZE_UP_TO) ** 0.9));
   }
 }

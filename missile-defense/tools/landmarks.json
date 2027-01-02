@@ -1,0 +1,8 @@
+{
+  "note": "The three Azrieli towers in OpenStreetMap, with their real heights in meters. The map origin is the middle of the three.",
+  "towers": [
+    { "ref": "way90723265", "name": "round", "height": 187 },
+    { "ref": "way90723261", "name": "triangular", "height": 169 },
+    { "ref": "way90723278", "name": "square", "height": 154 }
+  ]
+}
