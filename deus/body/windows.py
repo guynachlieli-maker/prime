@@ -72,7 +72,7 @@ def windows() -> list[dict]:
 
 def front() -> dict:
     window = user32.GetForegroundWindow() if WINDOWS else None
-    return {"window": window, "title": _title(window), "program": _program(window)[1]} if window else {"title": "", "program": ""}
+    return {"window": window, "title": _title(window), "program": _program(window)[1]} if window else {"window": None, "title": "", "program": ""}
 
 
 def _alike(words: str, text: str) -> bool:

@@ -14,7 +14,7 @@ def check(name, do):
 class Body:
     step_aside = capture = lambda *_: None
 hand = tools.Tools(Body(), None, None)
-use = lambda name, **given: json.loads(hand.use(name, given)[0]["text"])
+def use(tool, /, **given): return json.loads(hand.use(tool, given)[0]["text"])
 check("the voiceprint is locked to this user", lambda: who.unlock(who.lock(b"secret")) == b"secret" and b"secret" not in who.lock(b"secret"))
 check("weather", lambda: use("weather", city="תל אביב")["now"])
 check("status", lambda: use("computer_status")["disk_free_gb"] > 0)
