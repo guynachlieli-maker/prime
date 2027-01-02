@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Night Shield</title>
+<meta name="claude:search" content="A browser 3D missile defense game. Rockets fall toward a city and the player clicks each one to launch an interceptor that stops it in the air. Waves get bigger. Arcade defense game made with three.js.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud">
+  <div><span>Wave</span><b id="wave">1</b></div>
+  <div><span>Score</span><b id="score">0</b></div>
+  <div><span>Your stops</span><b id="hits">0</b></div>
+  <div><span>Auto stops</span><b id="auto">0</b></div>
+</div>
+<div id="banner" role="status"></div>
+<p id="help">Click a rocket to stop it. Drag to look around. Enter restarts.</p>
+<div id="fps" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
