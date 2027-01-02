@@ -10,6 +10,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: 5aa99028f61ccda4c6132f6f1d0fba56614f1546, path: older }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: The older one, with its window
@@ -17,7 +19,8 @@ jobs:
         env: { DEUS_QUIET: '1' }
         run: |
           '{"settings":{"user_name":"\u05d3\u05e0\u05d4"},"facts":["\u05d3\u05e0\u05d4 \u05d2\u05e8\u05d4 \u05d1\u05d3\u05d5\u05d2\u05de\u05d4."],"about":"\u05d4\u05db\u05d5\u05dc \u05e2\u05dc \u05d3\u05e0\u05d4"}' | Set-Content "$HOME\Downloads\deus-profile.json"
-          irm "https://raw.githubusercontent.com/${{ github.repository }}/5aa9902/deus/install.ps1" | iex
+          $env:DEUS_SOURCE = "$PWD\older\deus"
+          Get-Content older\deus\install.ps1 -Raw -Encoding UTF8 | iex
           Remove-Item "$HOME\Downloads\deus-profile.json"
           Get-Process DEUS, pythonw -ErrorAction SilentlyContinue | Format-Table Id, Name, Path
           Get-Process DEUS -ErrorAction SilentlyContinue | Stop-Process -Force
