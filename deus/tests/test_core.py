@@ -2,6 +2,8 @@ import json, os, sys, tempfile, threading, time, unittest, urllib.error, urllib.
 from pathlib import Path
 
 HERE = Path(__file__).parent
+if os.name == "nt":  # The usual place is inside AppData, which Deus rightly refuses to touch.
+    tempfile.tempdir = str(Path.home() / "deus_tests"); os.makedirs(tempfile.tempdir, exist_ok=True)
 TEMP = Path(tempfile.mkdtemp()).resolve()
 os.environ["DEUS_CORE_HOME"] = str(TEMP / "corehome")
 sys.path.insert(0, str(HERE.parent / "core"))
