@@ -95,6 +95,8 @@ def to_front(name: str) -> dict:
         user32.ShowWindow(window, 9)
     _key(0x12, False)  # Windows lets a program change the front window only while a key is used.
     user32.SetForegroundWindow(window)
+    _key(0xE8, False)  # A key that does nothing. Alt alone would open the menu, which swallows the next letter.
+    _key(0xE8, True)
     _key(0x12, True)
     time.sleep(0.25)
     if front()["window"] != item["window"]:  # Windows refused. A window that is opened again comes to the front.
