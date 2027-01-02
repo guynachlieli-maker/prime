@@ -18,7 +18,9 @@ from concurrent.futures import ThreadPoolExecutor
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-import numpy as np
+os.environ.setdefault("KMP_BLOCKTIME", "0")  # Threads that finished listening must not keep the processor busy.
+
+import numpy as np  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "core")]
@@ -135,9 +137,7 @@ class Body:
         """Loads everything. The brain first, then what hears, then what speaks."""
         began = time.monotonic()
         self._pool.submit(self._warm_brain)
-        threads = max(2, min(8, (os.cpu_count() or 4) // 2 + 1))
-        if os.cpu_count() and os.cpu_count() <= 4:
-            threads = os.cpu_count()
+        threads = max(2, min(8, windows.cores()))
         listen = self._pool.submit(sense.Listener, self.models / "whisper-he", threads)
         self.voices = who.Voices(self.models / "speaker.onnx", self.folder / "voice.bin")
         self.speaker = mouth.Speaker(lambda samples, rate: self.cleaner.played(samples, rate), False)

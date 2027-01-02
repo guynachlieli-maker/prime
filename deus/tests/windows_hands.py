@@ -23,6 +23,9 @@ check("YouTube", lambda: tools.first_video("yoasobi idol"))
 check("open a program", lambda: use("open_app", name="notepad"))
 time.sleep(4); print([(w["title"], w["program"]) for w in windows.windows()])
 check("bring to the front", lambda: "otepad" in use("window", action="front", name="notepad")["front"])
+front = windows.front(); print("in front:", front)
+if "otepad" not in front["title"] + front["program"]:  # Typing into whatever else is there could stop this whole computer.
+    print("failed:", failed + ["no window to type into"], flush=True); os._exit(1)
 check("type Hebrew", lambda: use("type_text", text="שלום, אני דאוס. 123")["typed"] == 20)
 time.sleep(1)
 check("read the window", lambda: "אני דאוס" in use("read_window")["text"])
@@ -33,6 +36,7 @@ check("keys", lambda: use("press_keys", keys="ctrl+a") and use("press_keys", key
 check("long text", lambda: use("type_text", text="א" * 300)["typed"] == 300 and time.sleep(.5) is None and "ההה" not in use("clipboard")["text"])
 check("press by name", lambda: use("click", name="File")["clicked"]); use("press_keys", keys="esc")
 check("arrange", lambda: use("window", action="minimize", name="notepad"))
+check("cores", lambda: f"{windows.cores()} of {os.cpu_count()}")
 check("idle time", lambda: windows.idle_seconds() >= 0)
 def sound():
     try: return use("volume", level=30)["volume"] == 30

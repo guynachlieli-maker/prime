@@ -97,6 +97,10 @@ def to_front(name: str) -> dict:
     user32.SetForegroundWindow(window)
     _key(0x12, True)
     time.sleep(0.25)
+    if front()["window"] != item["window"]:  # Windows refused. A window that is opened again comes to the front.
+        user32.ShowWindow(window, 6)
+        user32.ShowWindow(window, 9)
+        time.sleep(0.4)
     return {"front": front()["title"]}
 
 
@@ -479,6 +483,19 @@ def lock() -> dict:
 
 
 # -- Being a program that is always there --------------------------------------
+
+def cores() -> int:
+    """Real ones. Two threads on the same core only disturb each other."""
+    if WINDOWS:
+        size = wintypes.DWORD()
+        kernel32.GetLogicalProcessorInformation(None, ctypes.byref(size))
+        table = ctypes.create_string_buffer(size.value)
+        if kernel32.GetLogicalProcessorInformation(table, ctypes.byref(size)):
+            found = sum(table.raw[at + 8:at + 12] == bytes(4) for at in range(0, size.value, 32))  # Kind 0 is a core.
+            if found:
+                return found
+    return max(1, (os.cpu_count() or 4) // 2)
+
 
 def full_speed() -> None:
     """Windows slows down programs without a window in front. He must answer at once."""

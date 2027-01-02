@@ -1,7 +1,7 @@
 name: Deus on Windows
 on:
   push:
-    paths: ['deus/**', '.github/workflows/deus-windows.yml']
+    paths: ['deus/**', '!deus/tests/speed.py', '.github/workflows/deus-windows.yml']
 permissions:
   contents: read
 jobs:
@@ -76,6 +76,7 @@ jobs:
         shell: powershell
         run: |
           $core = "$env:LOCALAPPDATA\DeusCore"
+          foreach ($i in 1, 2) { Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" | Sort-Object ProcessId | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep 3 }  # One of him is enough here.
           foreach ($who in 'daniel', 'noa') { irm "https://huggingface.co/notmax123/BlueV3-onnx/resolve/e9fbcd90b01e0f265c176ce00533bb14fc329944/voices/$who.json" -OutFile "$core\models\voice\voices\$who.json" }
           & "$core\python\python.exe" -X utf8 deus/tests/sim.py "$core\models" wake
           if ($LASTEXITCODE) { $failed = $true }

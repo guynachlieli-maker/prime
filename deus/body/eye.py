@@ -148,8 +148,12 @@ class Eye(Ghost):
                 raise SystemExit(subprocess.call([sys.executable, *sys.argv], env=os.environ | {"QT_OPENGL": "software"}))
             print("The eye is drawn simply:", exc, file=sys.stderr)
         self.slow = bool(self.iris) and any(word in self.iris.about.lower() for word in ("llvmpipe", "software", "basic"))
-        if self.slow:
-            self.iris.resize(360)
+        self.cost, self.next = 0.0, 0.0
+        if self.slow:  # The processor draws. His ears need it more.
+            self.iris.resize(260)
+            if WINDOWS:
+                import ctypes
+                ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)
         self.began = self.before = time.monotonic()
         self.show_as, self.state = "off", "sleep"
         self.way, self.entered = "pop", -9.0
@@ -223,9 +227,16 @@ class Eye(Ghost):
 
     def paint_now(self) -> None:
         lids = max(0.0, self.lids * (1 - math.sin(min(1.0, self.blink) * math.pi)) if self.blink else self.lids)
+        began = time.monotonic()
         if self.iris:
             self.picture = self.iris.draw(time.monotonic() - self.began, self.loud, lids, self.pupil, self.splash, self.mood,
                                           self.whirl, tuple(self.look))
+            now = time.monotonic()
+            self.cost = ease(self.cost or now - began, now - began, 1, 0.2)
+            self.next = now + (max(0.07, self.cost * 2) if self.slow else self.cost * 0.4)
+            if self.cost > 0.022 and not self.slow and self.iris.side > 320 and now - self.entered > 1:
+                self.iris.resize(int(self.iris.side * 0.8))  # A weaker graphics card gets a smaller picture, and stays smooth.
+                self.cost = 0.0
         self.update()
 
     def paintEvent(self, _event) -> None:
@@ -517,7 +528,7 @@ class Show:
                 self.veil.hide()
         if visible:
             # Smooth when he is large, and easy on the battery when he only waits in the corner.
-            if self.ticks % (3 if eye.slow else 1 if eye.show_as == "big" else 2) == 0:
+            if time.monotonic() >= eye.next and (eye.show_as == "big" or self.ticks % 2 == 0):
                 eye.paint_now()
         elif eye.isVisible():
             eye.hide()
